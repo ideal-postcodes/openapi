@@ -1,14 +1,14 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "version": "5.2.1",
+    "version": "5.2.2",
     "license": {
       "name": "Copyright (C) IDDQD Limited - All Rights Reserved",
       "url": "https://terms.ideal-postcodes.co.uk"
     },
     "title": "API Reference",
     "termsOfService": "https://terms.ideal-postcodes.co.uk",
-    "description": "## Getting Started\n\nAll API methods are either a `GET`, `POST` or `OPTIONS` request.\n\nThe API communicates over both HTTPS and plain HTTP using IPv4 and IPv6.\n\nWe use appropriate HTTP status codes where possible to indicate the request status. Every error body also carries a numeric `code`. The [error codes guide](https://docs.ideal-postcodes.co.uk/docs/guides/error-codes) lists each code and how to fix it.\n\n## OpenAPI Spec\n\nOur OpenAPI specification is available at:\n\n- [npm package](https://www.npmjs.com/package/@ideal-postcodes/openapi)\n- [API Reference](https://openapi.ideal-postcodes.co.uk)\n- [OpenAPI v3 JSON File](https://openapi.ideal-postcodes.co.uk/openapi.json)\n- [OpenAPI v3 YAML File](https://openapi.ideal-postcodes.co.uk/openapi.yaml)\n\n## Rate Limiting\n\nEach IP address is rate limited at 30 requests per second. Exceeding the limit returns a 503 response.\n\nThe autocomplete API has an additional rate limit.\n\nIf you expect to exceed the limit, contact us and we can move you to an endpoint with a higher limit.\n\n## Authentication\n\nMost requests need an **API key**. Send it as a Bearer token in the `Authorization` header:\n\n```\ncurl 'https://api.ideal-postcodes.co.uk/v1/autocomplete/addresses?q=parkside' \\\n  -H 'Authorization: Bearer ak_test'\n```\n\nA header keeps the key out of URLs and server logs.\n\nTwo credentials exist, and they do different jobs:\n\n| Credential | Looks like | Authenticates | Exposure |\n| --- | --- | --- | --- |\n| API Key | `ak_test` | Address, postcode and place lookups. Every billable request | Usable in a browser. Restrict it with allowed URLs |\n| Management Key | `uk_...` | Managing a key under `/keys/{key}`: usage, licensees, configs | Secret. Server side only |\n\nRequests that manage a key, under `/keys/{key}`, take your **Management Key** instead: `Authorization: Bearer uk_...`. The API key is already in the path. The management key was previously called the user token.\n\nTo bill a request to a licensee, send the licensee key as the Bearer token: `Authorization: Bearer sl_...`.\n\nIf you cannot set headers, for example in some browser integrations, pass the key as `api_key` in the query string (or the management key as `user_token`):\n\n```\napi.ideal-postcodes.co.uk/v1/autocomplete/addresses?api_key=ak_test&q=parkside\n```\n\nThe query string takes precedence when both are present.\n\nThe older `Authorization: api_key=\"ak_test\"` form still works but is deprecated. Use Bearer in new integrations.\n\n## Versioning\n\nThis API is versioned with a simple prefix in the URL. The current version is `/v1/`. We will maintain backwards-compatibility by releasing breaking changes under a new version.\n\nThe following changes are backwards-compatible:\n\n- Adding new properties to existing API responses\n- Adding new API endpoints\n- Adding new optional request parameters to existing API endpoints\n- Changing the order of properties in existing API responses\n- Changing the autocomplete address suggestion format\n\n## Error Handling\n\nA successful lookup returns an HTTP status code of 200 and a response code of 2000 in the body.\n\nAny other status code means an error. These range from a benign 404 (resource not found) to more urgent problems, such as an API Key out of credit or a failed authentication.\n\n## Testing\n\nTo test the API, create an account. Each new account comes with a free test balance. Contact us if you need more for testing and integration.\n\nThe code samples in this reference use the `ak_test` key. You can use it too, but it is capped at 5 requests per day.\n\n## Metadata\n\nYou can annotate requests that affect your balance with arbitrary metadata. We store it with your lookup history, and you can query it later via the API or the dashboard. We call the ability to label your requests [tagging](https://docs.ideal-postcodes.co.uk/docs/guides/tags).\n\n## Response Codes\n\nThe API returns two indicators to help you determine the status of each HTTP request.\n\nThe first is the **HTTP Status**, which is found in the status line of every HTTP response. The API will return status codes that adhere to HTTP/1.1 Specifications wherever possible.\n\n`2XX` status codes indicate success while `4XX` and `5XX` indicate client and server errors respectively.\n\nThe second is the **API response code**, which can be found in the `code` property of the response body. This code gives a more specific reason for a failure and points you in the right direction when debugging.\n",
+    "description": "## Getting Started\n\nAll API methods are either a `GET`, `POST` or `OPTIONS` request.\n\nThe API communicates over both HTTPS and plain HTTP using IPv4 and IPv6.\n\nWe use appropriate HTTP status codes where possible to indicate the request status. Every error body also carries a numeric `code`. The [error codes guide](https://docs.ideal-postcodes.co.uk/docs/guides/error-codes) lists each code and how to fix it.\n\n## OpenAPI Spec\n\nOur OpenAPI specification is available at:\n\n- [npm package](https://www.npmjs.com/package/@ideal-postcodes/openapi)\n- [API Reference](https://openapi.ideal-postcodes.co.uk)\n- [OpenAPI v3 JSON File](https://openapi.ideal-postcodes.co.uk/openapi.json)\n- [OpenAPI v3 YAML File](https://openapi.ideal-postcodes.co.uk/openapi.yaml)\n\n## Rate Limiting\n\nEach IP address is rate limited at 30 requests per second. Exceeding the limit returns a 503 response.\n\nThe autocomplete API has an additional rate limit.\n\nIf you expect to exceed the limit, contact us and we can move you to an endpoint with a higher limit.\n\n## Authentication\n\nMost requests need an **API key**. Send it as a Bearer token in the `Authorization` header:\n\n```\ncurl 'https://api.ideal-postcodes.co.uk/v1/autocomplete/addresses?q=parkside' \\\n  -H 'Authorization: Bearer ak_test'\n```\n\nA header keeps the key out of URLs and server logs.\n\nTwo credentials exist, and they do different jobs:\n\n| Credential | Looks like | Authenticates | Exposure |\n| --- | --- | --- | --- |\n| API Key | `ak_test` | Address, postcode and place lookups. Every billable request | Usable in a browser. Restrict it with allowed URLs |\n| Management Key | `uk_...` | Managing a key under `/keys/{key}`: usage, licensees, configs | Secret. Server side only |\n\nRequests that manage a key, under `/keys/{key}`, take your **Management Key** instead: `Authorization: Bearer uk_...`. The API key is already in the path. The management key was previously called the user token.\n\nTo bill a request to a licensee, send the licensee key as the Bearer token: `Authorization: Bearer sl_...`.\n\nIf you cannot set headers, for example in some browser integrations, pass the key as `api_key` in the query string (or the management key as `user_token`):\n\n```\napi.ideal-postcodes.co.uk/v1/autocomplete/addresses?api_key=ak_test&q=parkside\n```\n\nThe query string takes precedence when both are present.\n\nThe older `Authorization: api_key=\"ak_test\"` form still works but is deprecated. Use Bearer in new integrations.\n\n## Versioning\n\nThis API is versioned with a simple prefix in the URL. The current version is `/v1/`. We will maintain backwards compatibility by releasing breaking changes under a new version.\n\nThe following changes are backwards-compatible:\n\n- Adding new properties to existing API responses\n- Adding new API endpoints\n- Adding new optional request parameters to existing API endpoints\n- Changing the order of properties in existing API responses\n- Changing the autocomplete address suggestion format\n\n## Error Handling\n\nA successful lookup returns an HTTP status code of 200 and a response code of 2000 in the body.\n\nAny other status code means an error. These range from a benign 404 (resource not found) to more urgent problems, such as an API Key out of credit or a failed authentication.\n\n## Testing\n\nTo test the API, create an account. Each new account comes with a free test balance. Contact us if you need more for testing and integration.\n\nThe code samples in this reference use the `ak_test` key. You can use it too, but it is capped at 5 requests per day.\n\n## Metadata\n\nYou can annotate requests that affect your balance with arbitrary metadata. We store it with your lookup history, and you can query it later via the API or the dashboard. We call the ability to label your requests [tagging](https://docs.ideal-postcodes.co.uk/docs/guides/tags).\n\n## Response Codes\n\nThe API returns two indicators to help you determine the status of each HTTP request.\n\nThe first is the **HTTP Status**, which is found in the status line of every HTTP response. The API will return status codes that adhere to HTTP/1.1 Specifications wherever possible.\n\n`2XX` status codes indicate success while `4XX` and `5XX` indicate client and server errors respectively.\n\nThe second is the **API response code**, which can be found in the `code` property of the response body. This code gives a more specific reason for a failure and points you in the right direction when debugging.\n",
     "contact": {
       "email": "support@ideal-postcodes.co.uk",
       "name": "Support",
@@ -41,7 +41,7 @@
     },
     {
       "name": "Licensees",
-      "description": "The Licensee resource represents an alternate legal End User of our data who may not be the same entity as the owners of the account.\n\nLicensees underpin our sublicensing platform, which lets you license multiple external organisations or individuals to access data under one account.\n\nSublicensing suits platform vendors who serve multiple clients, each with their own users.\n"
+      "description": "The Licensee resource represents an alternative legal End User of our data who may not be the same entity as the owners of the account.\n\nLicensees underpin our sublicensing platform, which lets you license multiple external organisations or individuals to access data under one account.\n\nSublicensing suits platform vendors who serve multiple clients, each with their own users.\n"
     },
     {
       "name": "Configs",
@@ -50,7 +50,7 @@
     {
       "name": "suggestion",
       "x-displayName": "Address Suggestion",
-      "description": "Address Suggestions are simple, human readable representations of an address. This format is sufficient for a user to determine an address match in an address autocomplete interface. A second request must be made to the API to gather a fully validated address.\n\nSee our Address Search APIs for more information on address autocompletion.\n\n<SchemaDefinition schemaRef=\"#/components/schemas/AddressSuggestion\" />\n"
+      "description": "Address Suggestions are simple, human-readable representations of an address. This format is sufficient for a user to determine an address match in an address autocomplete interface. A second request must be made to the API to gather a fully validated address.\n\nSee our Address Search APIs for more information on address autocompletion.\n\n<SchemaDefinition schemaRef=\"#/components/schemas/AddressSuggestion\" />\n"
     },
     {
       "name": "address",
@@ -185,7 +185,7 @@
         ],
         "summary": "Lookup Postcode",
         "operationId": "Postcodes",
-        "description": "Returns the complete list of addresses for a postcode. Postcode searches are space and case insensitive.\n\nEach request looks up one postcode. To extract the addresses for several postcodes, send one request per postcode.\n\nUse it to power postcode driven address searches, like [Postcode Lookup](https://docs.ideal-postcodes.co.uk/docs/postcode-lookup).\n\nPostcode lookup covers the United Kingdom, the Republic of Ireland, the Netherlands and Singapore. The API detects the format of the postcode you submit. UK and Irish postcodes are searched by default. For a Dutch or Singapore postcode, set `context` to `NLD` or `SGP`, or to `GLOBAL` to accept any supported format.\n\nUK postcodes need PAF, Multiple Residence, Not Yet Built, PAF Alias, PAF Welsh, AddressBase or AddressBase Premium on your key. Eircodes need ECAD or ECAF. Dutch postcodes need Kadaster. Singapore postcodes need HERE Asia Pacific. Without a matching licence the request is rejected.\n\nAn unfound postcode costs no lookup. A postcode that returns addresses costs one.\n\n## Postcode Not Found\n\nInvalid postcodes do not affect your lookup balance. The API returns a `404` response with this body:\n\n```json\n{\n  \"code\": 4040,\n  \"message\": \"Postcode not found\",\n  \"suggestions\": [\"SW1A 0AA\"]\n}\n```\n\n### Suggestions\n\nIf a postcode cannot be found, the API returns up to 5 of the closest matching postcodes. It corrects common errors first (e.g. mixing up `O` and `0` or `I` and `1`).\n\nIf the suggestion list is small (fewer than 3), the correct postcode is likely to be among them. Notify the user or trigger new searches immediately.\n\nThe suggestion list is empty if the postcode has deviated too far from a valid postcode format.\n\n## Multiple Residence\n\nA small number of postcodes return more than 100 premises. The API returns 100 addresses per page, so use `page` to paginate the result set.\n",
+        "description": "Returns the complete list of addresses for a postcode. Postcode searches are space and case insensitive.\n\nEach request looks up one postcode. To extract the addresses for several postcodes, send one request per postcode.\n\nUse it to power postcode-driven address searches, like [Postcode Lookup](https://docs.ideal-postcodes.co.uk/docs/postcode-lookup).\n\nPostcode lookup covers the United Kingdom, the Republic of Ireland, the Netherlands and Singapore. The API detects the format of the postcode you submit. UK and Irish postcodes are searched by default. For a Dutch or Singapore postcode, set `context` to `NLD` or `SGP`, or to `GLOBAL` to accept any supported format.\n\nUK postcodes need PAF, Multiple Residence, Not Yet Built, PAF Alias, PAF Welsh, AddressBase or AddressBase Premium on your key. Eircodes need ECAD or ECAF. Dutch postcodes need Kadaster. Singapore postcodes need HERE Asia Pacific. Without a matching licence the request is rejected.\n\nAn unfound postcode costs no lookup. A postcode that returns addresses costs one.\n\n## Postcode Not Found\n\nInvalid postcodes do not affect your lookup balance. The API returns a `404` response with this body:\n\n```json\n{\n  \"code\": 4040,\n  \"message\": \"Postcode not found\",\n  \"suggestions\": [\"SW1A 0AA\"]\n}\n```\n\n### Suggestions\n\nIf a postcode cannot be found, the API returns up to 10 of the closest matching postcodes. It corrects common errors first (e.g. mixing up `O` and `0` or `I` and `1`).\n\nIf the suggestion list is small (fewer than 3), the correct postcode is likely to be among them. Notify the user or trigger new searches immediately.\n\nThe suggestion list is empty if the postcode has deviated too far from a valid postcode format.\n\n## Paging\n\nA small number of postcodes return more than 100 premises. The API returns 100 addresses per page, so use `page` to paginate the result set.\n\n## Multiple Residence\n\nWith Multiple Residence on your key, each household in a shared building is its own row after the building's PAF row. The rows share the building's `udprn` and usually its `uprn`, and differ by `umprn`. Key each row on `umprn` where it is set, not `udprn`.\n\n## Welsh Addresses\n\nWith PAF Welsh on your key, a premise in Wales that has a Welsh address appears twice: once in English and once in Welsh (e.g. post town `Newport` and `Casnewydd`). The two rows share `udprn` and `uprn`. `language` tells them apart (`en` or `cy`). Keep one row per `udprn` and `language` pair, or filter on the language you need.\n",
         "security": [
           {
             "ApiKey": []
@@ -338,12 +338,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/postcodes/SW1A2AA\")\nuri.query = URI.encode_www_form(api_key: \"ak_test\")\nresult = JSON.parse(Net::HTTP.get(uri))[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\")\nresult = client.postcodes(\"SW1A2AA\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->postcodes('SW1A2AA')->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.Postcodes(context.Background(), \"SW1A2AA\", nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
           }
         ]
       }
@@ -355,7 +360,7 @@
         ],
         "summary": "Retrieve by UDPRN",
         "operationId": "UDPRN",
-        "description": "Returns the full address for a Unique Delivery Point Reference Number (UDPRN).\n\nStoring the UDPRN lets you retrieve the most recent information for an address, and test whether an address has been deleted.\n\nUDPRNs are an eight digit unique numeric code (e.g. `25962203`) for any premise on the Postcode Address File, Royal Mail's database of UK addresses. The API searches PAF first, then Not Yet Built if your key is licensed for it. A UDPRN on neither dataset returns `404`.\n\nEach address returned costs a lookup.\n\n## Testing\n\nWe provide test UDPRNs that yield both successful and unsuccessful responses. They are:\n\n- `0` Returns a successful UDPRN lookup response `2000`\n- `-1` Returns \"UDPRN not found\", error `4044`\n- `-2` Returns \"no lookups remaining\", error `4020`\n- `-3` Returns \"daily or monthly lookup limit breached\", error `4021`\n\nTest requests undergo the usual authentication and restriction rules. They surface any issues during implementation and do not cost you a lookup.\n",
+        "description": "Returns the full address for a Unique Delivery Point Reference Number (UDPRN).\n\nStoring the UDPRN lets you retrieve the most recent information for an address, and test whether an address has been deleted.\n\nUDPRNs are an eight-digit unique numeric code (e.g. `25962203`) for any premise on the Postcode Address File, Royal Mail's database of UK addresses. The API searches PAF first, then Not Yet Built if your key is licensed for it. A UDPRN on neither dataset returns `404`.\n\nEach address returned costs a lookup.\n\n## Testing\n\nWe provide test UDPRNs that yield both successful and unsuccessful responses. They are:\n\n- `0` Returns a successful UDPRN lookup response `2000`\n- `-1` Returns \"UDPRN not found\", error `4044`\n- `-2` Returns \"no lookups remaining\", error `4020`\n- `-3` Returns \"daily or monthly lookup limit breached\", error `4021`\n\nTest requests undergo the usual authentication and restriction rules. They surface any issues during implementation and do not cost you a lookup.\n",
         "security": [
           {
             "ApiKey": []
@@ -516,6 +521,11 @@
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n$response = file_get_contents(\n  \"https://api.ideal-postcodes.co.uk/v1/udprn/0?\" .\n  http_build_query([\n    \"api_key\" => \"ak_test\",\n  ])\n);\n$result = json_decode($response, true)[\"result\"];\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "package main\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"log\"\n\t\"net/http\"\n)\n\nfunc main() {\n\tres, err := http.Get(\"https://api.ideal-postcodes.co.uk/v1/udprn/0?api_key=ak_test\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tdefer res.Body.Close()\n\n\tvar body map[string]any\n\tif err := json.NewDecoder(res.Body).Decode(&body); err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", body[\"result\"])\n}\n"
           }
         ]
       }
@@ -527,7 +537,7 @@
         ],
         "summary": "Retrieve by UMPRN",
         "operationId": "UMPRN",
-        "description": "Returns the address for a multiple occupancy household, identified by its UMPRN (Multiple Residence Unique ID).\n\nUMPRNs are a unique numeric code for any Multiple Residence household on the optional Multiple Residence dataset. Your key needs that dataset enabled. Without it, and for any UMPRN we cannot find, the API returns `404`.\n\n## Pricing\n\nPer lookup charges apply. We do not charge for empty responses.\n\n## Testing\n\nWe provide test UMPRNs that yield both successful and unsuccessful responses. They are:\n\n- `0` Returns a successful UMPRN lookup response `2000`\n- `-1` Returns \"UMPRN not found\", error `4046`\n- `-2` Returns \"no lookups remaining\", error `4020`\n- `-3` Returns \"daily or monthly lookup limit breached\", error `4021`\n\nTest requests undergo the usual authentication and restriction rules. They surface any issues during implementation and do not cost you a lookup.\n",
+        "description": "Returns the address for a multiple occupancy household, identified by its UMPRN (Multiple Residence Unique ID).\n\nUMPRNs are a unique numeric code for any Multiple Residence household on the optional Multiple Residence dataset. Your key needs that dataset enabled. Without it, and for any UMPRN we cannot find, the API returns `404`.\n\n## Pricing\n\nPer-lookup charges apply. We do not charge for empty responses.\n\n## Testing\n\nWe provide test UMPRNs that yield both successful and unsuccessful responses. They are:\n\n- `0` Returns a successful UMPRN lookup response `2000`\n- `-1` Returns \"UMPRN not found\", error `4046`\n- `-2` Returns \"no lookups remaining\", error `4020`\n- `-3` Returns \"daily or monthly lookup limit breached\", error `4021`\n\nTest requests undergo the usual authentication and restriction rules. They surface any issues during implementation and do not cost you a lookup.\n",
         "security": [
           {
             "ApiKey": []
@@ -688,6 +698,11 @@
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n$response = file_get_contents(\n  \"https://api.ideal-postcodes.co.uk/v1/umprn/0?\" .\n  http_build_query([\n    \"api_key\" => \"ak_test\",\n  ])\n);\n$result = json_decode($response, true)[\"result\"];\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "package main\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"log\"\n\t\"net/http\"\n)\n\nfunc main() {\n\tres, err := http.Get(\"https://api.ideal-postcodes.co.uk/v1/umprn/0?api_key=ak_test\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tdefer res.Body.Close()\n\n\tvar body map[string]any\n\tif err := json.NewDecoder(res.Body).Decode(&body); err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", body[\"result\"])\n}\n"
           }
         ]
       }
@@ -761,12 +776,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test\")\nresult = JSON.parse(Net::HTTP.get(uri))[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\")\nresult = client.key_availability(\"ak_test\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->keyAvailability('ak_test')->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.KeyAvailability(context.Background(), \"ak_test\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
           }
         ]
       }
@@ -849,12 +869,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/details\")\nuri.query = URI.encode_www_form(user_token: \"uk_secret\")\nresult = JSON.parse(Net::HTTP.get(uri))[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\", management_key: \"uk_secret\")\nresult = client.key_details(\"ak_test\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->keyDetails('ak_test')->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.KeyDetails(context.Background(), \"ak_test\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
           }
         ]
       },
@@ -939,12 +964,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/details?user_token=uk_secret\")\nbody = {\n  name: \"My Updated Key\",\n  daily_limit: {\n    limit: 1000,\n  },\n  notifications: {\n    enabled: true,\n  },\n}\nresponse = Net::HTTP.put(uri, body.to_json, \"Content-Type\" => \"application/json\")\nresult = JSON.parse(response.body)[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\", management_key: \"uk_secret\")\nresult = client.update_key_details(\n  \"ak_test\",\n  name: \"My Updated Key\",\n  daily_limit: { limit: 1000 },\n  notifications: { enabled: true }\n).result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->updateKeyDetails('ak_test', [\n    'name' => 'My Updated Key',\n    'daily_limit' => ['limit' => 1000],\n    'notifications' => ['enabled' => true],\n])->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.UpdateKeyDetails(context.Background(), \"ak_test\", idealpostcodes.UpdateKeyDetailsBody{\n\t\tName:          new(\"My Updated Key\"),\n\t\tDailyLimit:    map[string]any{\"limit\": 1000},\n\t\tNotifications: map[string]any{\"enabled\": true},\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
           }
         ]
       }
@@ -1028,12 +1058,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/usage\")\nuri.query = URI.encode_www_form(user_token: \"uk_secret\")\nresult = JSON.parse(Net::HTTP.get(uri))[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\", management_key: \"uk_secret\")\nresult = client.key_usage(\"ak_test\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->keyUsage('ak_test')->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.KeyUsage(context.Background(), \"ak_test\", nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
           }
         ]
       }
@@ -1116,12 +1151,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/lookups\")\nuri.query = URI.encode_www_form(user_token: \"uk_secret\")\nresult = JSON.parse(Net::HTTP.get(uri))[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\", management_key: \"uk_secret\")\nresult = client.key_logs(\"ak_test\")\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->keyLogs('ak_test');\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tlogs, err := client.KeyLogs(context.Background(), \"ak_test\", nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Print(logs)\n}\n"
           }
         ]
       }
@@ -1132,7 +1172,7 @@
           "UK"
         ],
         "summary": "Cleanse Address",
-        "description": "Returns the closest matching address for a freeform address input, with Match Level indicators describing how closely each element of the suggested address matches the input. The more impaired the input address, the harder it is to cleanse.\n\nA cleanse that returns a match costs a lookup. A no-match response is free.\n\n## Countries\n\nCleanse defaults to the UK. Pass `context` with an ISO 3166-1 alpha-3 country code to cleanse an address elsewhere, e.g. `context=USA` or `context=FRA`. The address datasets your key is licensed for decide which countries it can cleanse.\n\nThe response shape is the same for every country: a standardised address in `match`, the raw source record in `match.native` and the same confidence, fit and Match Level indicators. The Match Levels and confidence score are at their most discriminating for the UK, where cleanse runs against purpose-built indexes; elsewhere they are computed from the country's address dataset.\n\n## Confidence Score\n\nEach incorrect, missing or misspelled element subtracts from the overall confidence score.\n\n### Deciding on an Acceptable Confidence Score Threshold\n\nInputs differ widely between address cleanse projects. Within a project, though, they tend to repeat the same errors. Some datasets are keyed in by hand and prone to typos. Others have a persistently missing datapoint such as organisation name or postcode. There is no absolute Confidence Score threshold. Set the acceptable score project by project, based on the systematic errors in the data and your business goals.\n\nTo set a threshold, load a subset of the dataset into a spreadsheet application like Excel and sort on the score. Scrolling from top to bottom shows matches from best to worst. As you reach the lower quality searches you can judge roughly:\n\n- Which confidence scores indicate ambiguous matches (i.e. up to building level only)\n- Which confidence scores indicate a poor or no match (i.e. the nearest matching address is too far from the input address)\n\nDepending on your business goals, you can also use the Match Levels to determine an acceptable match. You may need to match only up to the thoroughfare or building name, or accurate organisation names may matter.\n",
+        "description": "Returns the closest matching address for a freeform address input, with Match Level indicators describing how closely each element of the suggested address matches the input. The more impaired the input address, the harder it is to cleanse.\n\nA cleanse that returns a match costs a lookup. A no-match response is free.\n\n## Countries\n\nCleanse defaults to the UK. Pass `context` with an ISO 3166-1 alpha-3 country code to cleanse an address elsewhere, e.g. `context=USA` or `context=FRA`. The address datasets your key is licensed for decide which countries it can cleanse.\n\nThe response shape is the same for every country: a standardised address in `match`, the raw source record in `match.native` and the same confidence, fit and Match Level indicators. The Match Levels and confidence score are at their most discriminating for the UK, where cleanse runs against purpose-built indexes; elsewhere they are computed from the country's address dataset.\n\n## Confidence Score\n\nEach incorrect, missing or misspelt element subtracts from the overall confidence score.\n\n### Deciding on an Acceptable Confidence Score Threshold\n\nInputs differ widely between address cleanse projects. Within a project, though, they tend to repeat the same errors. Some datasets are keyed in by hand and prone to typos. Others have a persistently missing datapoint such as organisation name or postcode. There is no absolute Confidence Score threshold. Set the acceptable score project by project, based on the systematic errors in the data and your business goals.\n\nTo set a threshold, load a subset of the dataset into a spreadsheet application like Excel and sort on the score. Scrolling from top to bottom shows matches from best to worst. As you reach the lower quality searches you can judge roughly:\n\n- Which confidence scores indicate ambiguous matches (i.e. up to building level only)\n- Which confidence scores indicate a poor or no match (i.e. the nearest matching address is too far from the input address)\n\nDepending on your business goals, you can also use the Match Levels to determine an acceptable match. You may need to match only up to the thoroughfare or building name, or accurate organisation names may matter.\n",
         "operationId": "AddressCleanse",
         "security": [
           {
@@ -1235,12 +1275,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/cleanse/addresses\")\nbody = {\n  query: \"10 downing street sw1a\",\n}\nresponse = Net::HTTP.post(uri, body.to_json, \"Authorization\" => 'api_key=\"ak_test\"', \"Content-Type\" => \"application/json\")\nresult = JSON.parse(response.body)[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\")\nresult = client.address_cleanse(query: \"10 downing street sw1a\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->addressCleanse([\n    'query' => '10 downing street sw1a',\n])->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.AddressCleanse(context.Background(), idealpostcodes.AddressCleanseBody{\n\t\tQuery: \"10 downing street sw1a\",\n\t}, nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result.Variant())\n}\n"
           }
         ]
       }
@@ -1251,7 +1296,7 @@
           "Address Search"
         ],
         "summary": "Find Address",
-        "description": "Returns address suggestions for a partial address, ordered by relevance. Use it to power real-time address autofill.\n\nConsider our address autocomplete JavaScript libraries, which add address lookup to a form without calling this API directly.\n\n## API Usage\n\nImplementing our Address Autocomplete API involves:\n\n1. Fetch address suggestions with `/autocomplete/addresses`\n2. Acquire the complete address using the ID from the suggestion\n\nStep 2 decrements your lookup balance.\n\nStep 1 is not a free standalone resource. We rate limit and then suspend integrations that repeatedly make autocomplete requests without a paid Step 2 request.\n\n## Context\n\n`context` limits the search, usually to a single country. It defaults to `GBR`, and an unrecognised context falls back to that default. If your key is not licensed for the datasets covering the context, the request is rejected.\n\nQuerying a full postcode within a supported context returns the entire address list for that postcode.\n\n## Query Filters\n\nRefine results by appending filters to your querystring, e.g. `postcode=sw1a2aa` for postcode `SW1A 2AA`. Invalid filters return an empty set without affecting your lookup count.\n\nTo apply multiple filter terms, use a comma-separated list, e.g. `postcode_outward=e1,e2,e3` combines result sets for E1, E2 and E3. Unless otherwise specified, all filters support multiple terms.\n\nFilters combine with `AND` logic, for instance `su_organisation_indicator=Y&postcode_area=n`. The maximum is **8** filter terms.\n\n## Address Bias\n\nPreface bias searches with `bias_` to boost certain address results. Unlike filters, biasing allows unmatched addresses to appear with lower priority.\n\nFor example, use `bias_postcode_area=SW,SE` to favour addresses in the `SW` and `SE` postcode areas. Invalid bias terms have no effect.\n\nMultiple bias terms are allowed unless stated otherwise, with a combined maximum of **5**.\n\n## Suggestion Format\n\nThe suggestion format is subject to change. We recommend using the suggestion as-is to avoid integration issues.\n\n## Rate Limiting and Cost\n\nThe default rate limit is 3,000 requests per 5 minutes, counted per key and IP address. The `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` headers report where you stand.\n\nAutocomplete API usage does not impact your balance, but resolving a suggestion to a full address requires a paid request. Autocomplete requests without subsequent paid requests may lead to rate limiting or suspension.\n",
+        "description": "Returns address suggestions for a partial address, ordered by relevance. Use it to power real-time address autofill.\n\nConsider our address autocomplete JavaScript libraries, which add address lookup to a form without calling this API directly.\n\n## API Usage\n\nImplementing our Address Autocomplete API involves:\n\n1. Fetch address suggestions with `/autocomplete/addresses`\n2. Acquire the complete address using the ID from the suggestion\n\nStep 2 decrements your lookup balance.\n\nStep 1 is not a free standalone resource. We rate limit and then suspend integrations that repeatedly make autocomplete requests without a paid Step 2 request.\n\n## Context\n\n`context` limits the search, usually to a single country. It defaults to `GBR`, and an unrecognised context falls back to that default. If your key is not licensed for the datasets covering the context, the request is rejected.\n\nQuerying a full postcode within a supported context returns the entire address list for that postcode.\n\n## Query Filters\n\nRefine results by appending filters to your querystring, e.g. `postcode=sw1a2aa` for postcode `SW1A 2AA`.\n\nUK filter values ignore case. Postcode and post town filters also ignore spaces, so `postcode=sw1a2aa` and `postcode=SW1A 2AA` are the same filter. Stripping spaces can change the meaning of a partial value: `postcode_outward=TA1 2` is read as `TA12`, a different district. Send whole outward codes, sectors and postcodes.\n\nTo apply multiple filter terms, use a comma-separated list, e.g. `postcode_outward=e1,e2,e3` combines result sets for E1, E2 and E3. Unless otherwise specified, all filters support multiple terms.\n\nFilters combine with `AND` logic, for instance `su_organisation_indicator=Y&postcode_area=n`. The maximum is **8** filter terms.\n\nThe API does not check filter names or values:\n\n- An unrecognised filter name is ignored, and results are returned as if it were absent\n- A value that matches no address, such as a postcode that does not exist, returns an empty `hits` list with code `2000`\n\nNeither returns an error or affects your lookup balance. Check parameter names against this reference, and treat an empty `hits` list after filtering as a possible bad value, not proof that no address exists.\n\n## Address Bias\n\nPreface bias searches with `bias_` to boost certain address results. Unlike filters, biasing allows unmatched addresses to appear with lower priority.\n\nFor example, use `bias_postcode_area=SW,SE` to favour addresses in the `SW` and `SE` postcode areas. An unrecognised bias name or a value that matches nothing has no effect and returns no error, so a misspelt bias looks like a bias that did nothing.\n\nFor UK addresses, bias by town with `bias_post_town`. `bias_city` applies to other countries only.\n\nMultiple bias terms are allowed unless stated otherwise, with a combined maximum of **5**.\n\n## Results\n\n`limit` defaults to 10 and is capped at 100. A query that is a full UK postcode returns every address at that postcode, up to 100, whatever `limit` says.\n\nHits are ordered by relevance but carry no score, and the API returns its closest matches even for an unlikely query. A hit is a candidate, not a confirmed match. To check whether an address exists, send it to `POST /cleanse/addresses`, which returns a match with a confidence score or no match.\n\n## Suggestion Format\n\nThe suggestion format is subject to change. We recommend using the suggestion as-is to avoid integration issues.\n\n## Rate Limiting and Cost\n\nThe default rate limit is 3,000 requests per 5 minutes, counted per key and IP address. The `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` headers report where you stand.\n\nAutocomplete API usage does not impact your balance, but resolving a suggestion to a full address requires a paid request. Autocomplete requests without subsequent paid requests may lead to rate limiting or suspension.\n",
         "operationId": "FindAddress",
         "security": [
           {
@@ -1486,12 +1531,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/autocomplete/addresses\")\nuri.query = URI.encode_www_form(api_key: \"ak_test\", query: \"10 downing\")\nresult = JSON.parse(Net::HTTP.get(uri))[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\")\nresult = client.find_address(query: \"10 downing\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->findAddress(['query' => '10 downing'])->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.FindAddress(context.Background(), &idealpostcodes.FindAddressParams{\n\t\tQuery: \"10 downing\",\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfor _, hit := range res.Result.Hits {\n\t\tfmt.Printf(\"%+v\\n\", hit.Variant())\n\t}\n}\n"
           }
         ]
       }
@@ -1594,12 +1644,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/autocomplete/addresses/paf_23747771/gbr\")\nuri.query = URI.encode_www_form(api_key: \"ak_test\")\nresult = JSON.parse(Net::HTTP.get(uri))[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\")\nresult = client.resolve_address(\"paf_23747771\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->resolveAddress('paf_23747771')->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.ResolveAddress(context.Background(), \"paf_23747771\", nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
           }
         ]
       }
@@ -1610,7 +1665,7 @@
           "UK"
         ],
         "summary": "Extract Addresses",
-        "description": "Returns a list of UK addresses matching the query, ordered by relevance score. `limit` defaults to 10 and caps at 100. `page` defaults to 0.\n\nYou may only extract a single address from each request. To extract multiple addresses, you must perform an individual request for each address.\n\nIf the query is a valid postcode, the API returns the whole address list for that postcode and raises the limit to 100. Use `page` to reach the rest of a postcode holding more than 100 premises. You cannot page beyond 10,000 results.\n\nYour key needs at least one of PAF, Multiple Residence, Not Yet Built, PAF Alias, PAF Welsh, AddressBase or AddressBase Premium. Without one the request is rejected.\n\nA request that returns at least one address costs a lookup. Empty result sets are free.\n\n## Reverse Geocoding\n\nReturn the addresses around a point with the `lon=` and `lat=` querystring arguments. The search radius is 100m and the API sorts addresses by distance from the point.\n\n## Filters\n\nNarrow your results by adding filters to your query string that correspond with an address attribute.\n\nFor instance, you can restrict to postcode `SW1A 2AA` by appending `postcode=sw1a2aa`.\n\nIf a filter term is invalid, e.g. `postcode=SW1A2AAA`, the API returns an empty result set and charges no lookup.\n\nYou can also scope using multiple terms for the same filter with a comma separated list of terms. E.g. Restrict results to E1, E2 and E3 outward codes: `postcode_outward=e1,e2,e3`. Multiple terms are `OR`'ed, i.e. the matching result sets are combined.\n\nAll filters can accept multiple terms unless stated otherwise below.\n\nMultiple filters can also be combined. E.g. Restrict results to small user organisations in the N postcode area: `su_organisation_indicator=Y&postcode_area=n`. Multiple filters are `AND`'ed, i.e. each additional filter narrows the result set.\n\nA combined maximum of 8 terms is allowed across all filters.\n\n## Biases\n\nYou can boost address results that correspond with a given address attribute. All bias searches are prefixed with `bias_`.\n\nBiased searches, unlike filtered searches, still allow unmatched addresses to appear. They rank lower.\n\nFor instance, you can boost addresses with postcode areas `SW` and `SE` by appending `bias_postcode_area=SW,SE`.\n\nIf a bias term is invalid, e.g. `bias_postcode=SW1A2AAA`, no bias is applied.\n\nYou may scope using multiple terms for the same bias with a comma separated list of terms. E.g. Prefer results in the `E1`, `E2` and `E3` outward codes: `bias_postcode_outward=e1,e2,e3`.\n\nAll biases can accept multiple terms unless stated otherwise below.\n\nA combined maximum of 5 terms is allowed across all biases.\n\n## Search by Postcode and Building Name or Number\n\nSearch by postcode and building attribute with the postcode filter and query argument. E.g. For \"SW1A 2AA Prime Minister\" `/v1/addresses?postcode=sw1a2aa&q=prime minister`.\n\nUsing a filter means a postcode mismatch returns no results and costs no lookup.\n\n### Search by UPRN\n\nSearch by UPRN using the `uprn` filter and excluding the query argument. E.g. `/v1/addresses?uprn=100`.\n",
+        "description": "Returns a list of UK addresses matching the query, ordered by relevance score. `limit` defaults to 10 and caps at 100. `page` defaults to 0.\n\nYou may only extract a single address from each request. To extract multiple addresses, you must perform an individual request for each address.\n\nIf the query is a valid postcode, the API returns the whole address list for that postcode and raises the limit to 100. Use `page` to reach the rest of a postcode holding more than 100 premises. You cannot page beyond 10,000 results.\n\nYour key needs at least one of PAF, Multiple Residence, Not Yet Built, PAF Alias, PAF Welsh, AddressBase or AddressBase Premium. Without one the request is rejected.\n\nA request that returns at least one address costs a lookup. Empty result sets are free.\n\n## Reverse Geocoding\n\nReturn the addresses around a point with the `lon=` and `lat=` querystring arguments. The search radius is 100m and the API sorts addresses by distance from the point.\n\n## Filters\n\nNarrow your results by adding filters to your query string that correspond with an address attribute.\n\nFor instance, you can restrict to postcode `SW1A 2AA` by appending `postcode=sw1a2aa`.\n\nIf a filter term is invalid, e.g. `postcode=SW1A2AAA`, the API returns an empty result set and charges no lookup.\n\nYou can also scope using multiple terms for the same filter with a comma-separated list of terms. E.g. Restrict results to E1, E2 and E3 outward codes: `postcode_outward=e1,e2,e3`. Multiple terms are `OR`'ed, i.e. the matching result sets are combined.\n\nAll filters can accept multiple terms unless stated otherwise below.\n\nMultiple filters can also be combined. E.g. Restrict results to small user organisations in the N postcode area: `su_organisation_indicator=Y&postcode_area=n`. Multiple filters are `AND`'ed, i.e. each additional filter narrows the result set.\n\nA combined maximum of 8 terms is allowed across all filters.\n\n## Biases\n\nYou can boost address results that correspond with a given address attribute. All bias searches are prefixed with `bias_`.\n\nBiased searches, unlike filtered searches, still allow unmatched addresses to appear. They rank lower.\n\nFor instance, you can boost addresses with postcode areas `SW` and `SE` by appending `bias_postcode_area=SW,SE`.\n\nIf a bias term is invalid, e.g. `bias_postcode=SW1A2AAA`, no bias is applied.\n\nYou may scope using multiple terms for the same bias with a comma-separated list of terms. E.g. Prefer results in the `E1`, `E2` and `E3` outward codes: `bias_postcode_outward=e1,e2,e3`.\n\nAll biases can accept multiple terms unless stated otherwise below.\n\nA combined maximum of 5 terms is allowed across all biases.\n\n## Search by Postcode and Building Name or Number\n\nSearch by postcode and building attribute with the postcode filter and query argument. E.g. For \"SW1A 2AA Prime Minister\" `/v1/addresses?postcode=sw1a2aa&q=prime minister`.\n\nUsing a filter means a postcode mismatch returns no results and costs no lookup.\n\n### Search by UPRN\n\nSearch by UPRN using the `uprn` filter and excluding the query argument. E.g. `/v1/addresses?uprn=100`.\n",
         "operationId": "Addresses",
         "security": [
           {
@@ -1766,12 +1821,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/addresses\")\nuri.query = URI.encode_www_form(api_key: \"ak_test\", query: \"10 downing street london\")\nresult = JSON.parse(Net::HTTP.get(uri))[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\")\nresult = client.addresses(query: \"10 downing street london\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->addresses(['query' => '10 downing street london'])->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.Addresses(context.Background(), &idealpostcodes.AddressesParams{\n\t\tQuery: \"10 downing street london\",\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
           }
         ]
       }
@@ -1916,12 +1976,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/places\")\nuri.query = URI.encode_www_form(api_key: \"ak_test\", query: \"london\")\nresult = JSON.parse(Net::HTTP.get(uri))[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\")\nresult = client.find_place(query: \"london\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->findPlace(['query' => 'london'])->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.FindPlace(context.Background(), &idealpostcodes.FindPlaceParams{\n\t\tQuery: \"london\",\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfor _, hit := range res.Result.Hits {\n\t\tfmt.Printf(\"%+v\\n\", hit.Variant())\n\t}\n}\n"
           }
         ]
       }
@@ -2172,12 +2237,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/places/geonames_2643743\")\nuri.query = URI.encode_www_form(api_key: \"ak_test\")\nresult = JSON.parse(Net::HTTP.get(uri))[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\")\nresult = client.resolve_place(\"geonames_2643743\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->resolvePlace('geonames_2643743')->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.ResolvePlace(context.Background(), \"geonames_2643743\", nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
           }
         ]
       }
@@ -2272,12 +2342,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/licensees\")\nuri.query = URI.encode_www_form(user_token: \"uk_secret\")\nresult = JSON.parse(Net::HTTP.get(uri))[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\", management_key: \"uk_secret\")\nresult = client.list_licensees(\"ak_test\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->listLicensees('ak_test')->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.ListLicensees(context.Background(), \"ak_test\", nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
           }
         ]
       },
@@ -2352,12 +2427,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/licensees?user_token=uk_secret\")\nbody = {\n  name: \"Qwerty Widgets Limited\",\n  address: \"12 High Street, Manchester\",\n  postcode: \"BR8 7RE\",\n  whitelist: [],\n  daily: {\n    limit: 10000,\n  },\n}\nresponse = Net::HTTP.post(uri, body.to_json, \"Content-Type\" => \"application/json\")\nresult = JSON.parse(response.body)[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\", management_key: \"uk_secret\")\nresult = client.create_licensee(\n  \"ak_test\",\n  name: \"Qwerty Widgets Limited\",\n  address: \"12 High Street, Manchester\",\n  postcode: \"BR8 7RE\",\n  whitelist: [],\n  daily: { limit: 10000 }\n).result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->createLicensee('ak_test', [\n    'name' => 'Qwerty Widgets Limited',\n    'address' => '12 High Street, Manchester',\n    'postcode' => 'BR8 7RE',\n    'whitelist' => [],\n    'daily' => ['limit' => 10000],\n])->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.CreateLicensee(context.Background(), \"ak_test\", idealpostcodes.CreateLicenseeBody{\n\t\tName:      new(\"Qwerty Widgets Limited\"),\n\t\tAddress:   new(\"12 High Street, Manchester\"),\n\t\tPostcode:  new(\"BR8 7RE\"),\n\t\tWhitelist: new([]string{}),\n\t\tDaily:     map[string]any{\"limit\": 10000},\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
           }
         ]
       }
@@ -2433,12 +2513,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/licensees/sl_ijoiqsxeQgXW2gkiE0X94\")\nuri.query = URI.encode_www_form(user_token: \"uk_secret\")\nresult = JSON.parse(Net::HTTP.get(uri))[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\", management_key: \"uk_secret\")\nresult = client.retrieve_licensee(\"ak_test\", \"sl_ijoiqsxeQgXW2gkiE0X94\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->retrieveLicensee('ak_test', 'sl_ijoiqsxeQgXW2gkiE0X94')->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.RetrieveLicensee(context.Background(), \"ak_test\", \"sl_ijoiqsxeQgXW2gkiE0X94\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
           }
         ]
       },
@@ -2541,12 +2626,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/licensees/sl_ijoiqsxeQgXW2gkiE0X94?user_token=uk_secret\")\nNet::HTTP.start(uri.host, use_ssl: true) do |http|\n  http.delete(uri.request_uri)\nend\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\", management_key: \"uk_secret\")\nresult = client.delete_licensee(\"ak_test\", \"sl_ijoiqsxeQgXW2gkiE0X94\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->deleteLicensee('ak_test', 'sl_ijoiqsxeQgXW2gkiE0X94')->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.DeleteLicensee(context.Background(), \"ak_test\", \"sl_ijoiqsxeQgXW2gkiE0X94\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
           }
         ]
       },
@@ -2624,12 +2714,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/licensees/sl_ijoiqsxeQgXW2gkiE0X94?user_token=uk_secret\")\nbody = {\n  daily: {\n    limit: 20000,\n  },\n}\nresponse = Net::HTTP.post(uri, body.to_json, \"Content-Type\" => \"application/json\")\nresult = JSON.parse(response.body)[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\", management_key: \"uk_secret\")\nresult = client.update_licensee(\n  \"ak_test\",\n  \"sl_ijoiqsxeQgXW2gkiE0X94\",\n  daily: { limit: 20000 }\n).result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->updateLicensee('ak_test', 'sl_ijoiqsxeQgXW2gkiE0X94', [\n    'daily' => ['limit' => 20000],\n])->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.UpdateLicensee(context.Background(), \"ak_test\", \"sl_ijoiqsxeQgXW2gkiE0X94\", idealpostcodes.UpdateLicenseeBody{\n\t\tDaily: map[string]any{\"limit\": 20000},\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
           }
         ]
       }
@@ -2699,12 +2794,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/licensees/sl_ijoiqsxeQgXW2gkiE0X94/regenerate-key?user_token=uk_secret\")\nresponse = Net::HTTP.post(uri, \"\")\nresult = JSON.parse(response.body)[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\", management_key: \"uk_secret\")\nresult = client.regenerate_licensee_key(\"ak_test\", \"sl_ijoiqsxeQgXW2gkiE0X94\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->regenerateLicenseeKey('ak_test', 'sl_ijoiqsxeQgXW2gkiE0X94')->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.RegenerateLicenseeKey(context.Background(), \"ak_test\", \"sl_ijoiqsxeQgXW2gkiE0X94\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
           }
         ]
       }
@@ -2776,12 +2876,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/configs\")\nuri.query = URI.encode_www_form(user_token: \"uk_secret\")\nresult = JSON.parse(Net::HTTP.get(uri))[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\", management_key: \"uk_secret\")\nresult = client.list_configs(\"ak_test\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->listConfigs('ak_test')->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.ListConfigs(context.Background(), \"ak_test\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
           }
         ]
       },
@@ -2856,12 +2961,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/configs?user_token=uk_secret\")\nbody = {\n  name: \"woocommerce\",\n  payload: '{\"removeOrganisation\": false}',\n}\nresponse = Net::HTTP.post(uri, body.to_json, \"Content-Type\" => \"application/json\")\nresult = JSON.parse(response.body)[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\", management_key: \"uk_secret\")\nresult = client.create_config(\n  \"ak_test\",\n  name: \"woocommerce\",\n  payload: '{\"removeOrganisation\": false}'\n).result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->createConfig('ak_test', [\n    'name' => 'woocommerce',\n    'payload' => '{\"removeOrganisation\": false}',\n])->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.CreateConfig(context.Background(), \"ak_test\", idealpostcodes.CreateConfigBody{\n\t\tName:    \"woocommerce\",\n\t\tPayload: `{\"removeOrganisation\": false}`,\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
           }
         ]
       }
@@ -2939,12 +3049,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/configs/woocommerce\")\nuri.query = URI.encode_www_form(user_token: \"uk_secret\")\nresult = JSON.parse(Net::HTTP.get(uri))[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\")\nresult = client.retrieve_config(\"ak_test\", \"woocommerce\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->retrieveConfig('ak_test', 'woocommerce')->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.RetrieveConfig(context.Background(), \"ak_test\", \"woocommerce\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
           }
         ]
       },
@@ -3057,12 +3172,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/configs/woocommerce?user_token=uk_secret\")\nNet::HTTP.start(uri.host, use_ssl: true) do |http|\n  http.delete(uri.request_uri)\nend\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\", management_key: \"uk_secret\")\nresult = client.delete_config(\"ak_test\", \"woocommerce\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->deleteConfig('ak_test', 'woocommerce')->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.DeleteConfig(context.Background(), \"ak_test\", \"woocommerce\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
           }
         ]
       },
@@ -3150,12 +3270,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/configs/woocommerce?user_token=uk_secret\")\nbody = {\n  payload: '{\"removeOrganisation\": true}',\n}\nresponse = Net::HTTP.post(uri, body.to_json, \"Content-Type\" => \"application/json\")\nresult = JSON.parse(response.body)[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\", management_key: \"uk_secret\")\nresult = client.update_config(\n  \"ak_test\",\n  \"woocommerce\",\n  payload: '{\"removeOrganisation\": true}'\n).result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->updateConfig('ak_test', 'woocommerce', [\n    'payload' => '{\"removeOrganisation\": true}',\n])->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.UpdateConfig(context.Background(), \"ak_test\", \"woocommerce\", idealpostcodes.UpdateConfigBody{\n\t\tPayload: new(`{\"removeOrganisation\": true}`),\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
           }
         ]
       }
@@ -3256,12 +3381,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/emails\")\nuri.query = URI.encode_www_form(api_key: \"ak_test\", query: \"foo@domain.com\")\nresult = JSON.parse(Net::HTTP.get(uri))[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\")\nresult = client.email_validation(query: \"foo@domain.com\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->emailValidation(['query' => 'foo@domain.com'])->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.EmailValidation(context.Background(), \"foo@domain.com\", nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result.Variant())\n}\n"
           }
         ]
       }
@@ -3387,12 +3517,17 @@
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/phone_numbers\")\nuri.query = URI.encode_www_form(api_key: \"ak_test\", query: \"02071128019\")\nresult = JSON.parse(Net::HTTP.get(uri))[\"result\"]\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\")\nresult = client.phone_number_validation(query: \"02071128019\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->phoneNumberValidation(['query' => '02071128019'])->result;\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.PhoneNumberValidation(context.Background(), \"02071128019\", nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result.Variant())\n}\n"
           }
         ]
       }
@@ -3545,6 +3680,11 @@
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n$ch = curl_init(\"https://api.ideal-postcodes.co.uk/v1/sign_up\");\ncurl_setopt_array($ch, [\n  CURLOPT_POST => true,\n  CURLOPT_HTTPHEADER => [\"Content-Type: application/json\"],\n  CURLOPT_POSTFIELDS => json_encode([\n    \"email\" => \"user@example.com\",\n    \"name\" => \"Jane Smith\",\n    \"org_name\" => \"Example Corp\",\n    \"org_address_line_one\" => \"10 Example Street\",\n    \"org_post_town\" => \"London\",\n    \"org_postcode\" => \"SW1A 1AA\",\n    \"org_country_code\" => \"GB\",\n  ]),\n  CURLOPT_RETURNTRANSFER => true,\n]);\n$result = json_decode(curl_exec($ch), true)[\"result\"];\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "package main\n\nimport (\n\t\"bytes\"\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"log\"\n\t\"net/http\"\n)\n\nfunc main() {\n\tpayload, err := json.Marshal(map[string]string{\n\t\t\"email\":                \"user@example.com\",\n\t\t\"name\":                 \"Jane Smith\",\n\t\t\"org_name\":             \"Example Corp\",\n\t\t\"org_address_line_one\": \"10 Example Street\",\n\t\t\"org_post_town\":        \"London\",\n\t\t\"org_postcode\":         \"SW1A 1AA\",\n\t\t\"org_country_code\":     \"GB\",\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\n\tres, err := http.Post(\n\t\t\"https://api.ideal-postcodes.co.uk/v1/sign_up\",\n\t\t\"application/json\",\n\t\tbytes.NewReader(payload),\n\t)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tdefer res.Body.Close()\n\n\tvar body map[string]any\n\tif err := json.NewDecoder(res.Body).Decode(&body); err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", body[\"result\"])\n}\n"
           }
         ]
       }
@@ -3720,6 +3860,11 @@
             "lang": "PHP",
             "label": "PHP",
             "source": "<?php\n$response = file_get_contents(\"https://api.ideal-postcodes.co.uk/v1/sign_up/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\");\n$result = json_decode($response, true)[\"result\"];\n"
+          },
+          {
+            "lang": "Go",
+            "label": "Go",
+            "source": "package main\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"log\"\n\t\"net/http\"\n)\n\nfunc main() {\n\tres, err := http.Get(\"https://api.ideal-postcodes.co.uk/v1/sign_up/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tdefer res.Body.Close()\n\n\tvar body map[string]any\n\tif err := json.NewDecoder(res.Body).Decode(&body); err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", body[\"result\"])\n}\n"
           }
         ]
       }
@@ -3773,7 +3918,7 @@
           "default": 0,
           "format": "int32"
         },
-        "description": "**Page**\n\n0 indexed indicator of the page of results to receive. Virtually all postcode results are returned on page 0. \n\nA small number of Multiple Residence postcodes may need pagination (i.e. have more than 100 premises).\n",
+        "description": "**Page**\n\n0-indexed indicator of the page of results to receive. Virtually all postcode results are returned on page 0. \n\nA small number of Multiple Residence postcodes may need pagination (i.e. have more than 100 premises).\n",
         "example": 1
       },
       "TagsParam": {
@@ -3901,7 +4046,7 @@
           "format": "int32"
         },
         "example": 5,
-        "description": "**Limit**\n\nSpecifies the maximum number of records to retrieve.\n\nBy default the limit is 10. Requesting a larger result set adds latency.\n"
+        "description": "**Limit**\n\nSpecifies the maximum number of records to retrieve.\n\nBy default the limit is 10. Requesting a larger result set adds latency. A value above 100 is reduced to 100 without an error.\n"
       },
       "BiasLonLatParam": {
         "name": "bias_lonlat",
@@ -4218,7 +4363,7 @@
         "schema": {
           "type": "string"
         },
-        "description": "**Bias by city**\n\nBoost addresses in the named city, town or locality. Case, spaces and accents are ignored. For UK addresses use `bias_posttown`.\n",
+        "description": "**Bias by city**\n\nBoost addresses in the named city, town or locality. Case, spaces and accents are ignored.\n",
         "example": "San Francisco"
       },
       "BiasStateParam": {
@@ -13305,7 +13450,7 @@
           "uprn": {
             "title": "Unique Property Reference Number",
             "type": "string",
-            "description": "UPRN stands for Unique Property Reference Number and is maintained by the Ordnance Survey (OS). Local governments in the UK have allocated a unique number for each land or property.\n\nUp to 12 digits in length.\n\nMultiple Residence premises currently share the same UPRN as the parent premise.\n\nMay not be available for a small number of Great Britain addresses due to longer update cycles for Ordnance Survey's AddressBase datasets. Returns empty string \"\" in these instances, as it does for addresses outside the UK.\n\nAlthough UPRN takes an integer format, we encode and transmit this data as strings. As a 12 digit number, the UPRN can exceed the maximum safe integer `Number.MAX_SAFE_INTEGER` in most browsers causing this datapoint to be corrupted.\n\nTake special care when storing UPRN. As a 12 digit identifier, you will need 64 bits to encode every possible UPRN value. This means applications like Excel will corrupt cells containing UPRN values."
+            "description": "UPRN stands for Unique Property Reference Number and is maintained by the Ordnance Survey (OS). Local governments in the UK have allocated a unique number for each land or property.\n\nUp to 12 digits in length.\n\nMultiple Residence premises currently share the same UPRN as the parent premise.\n\nMay not be available for a small number of Great Britain addresses due to longer update cycles for Ordnance Survey's AddressBase datasets. Returns empty string \"\" in these instances, as it does for addresses outside the UK.\n\nAlthough UPRN takes an integer format, we encode and transmit this data as strings. As a 12-digit number, the UPRN can exceed the maximum safe integer `Number.MAX_SAFE_INTEGER` in most browsers causing this datapoint to be corrupted.\n\nTake special care when storing UPRN. As a 12-digit identifier, you will need 64 bits to encode every possible UPRN value. This means applications like Excel will corrupt cells containing UPRN values."
           },
           "udprn": {
             "title": "Unique Delivery Point Reference Number (UDPRN)",
@@ -13591,7 +13736,7 @@
             ]
           },
           "suggestions": {
-            "description": "A list of alternate nearest matching postcodes you can try",
+            "description": "A list of alternative nearest matching postcodes you can try",
             "type": "array",
             "items": {
               "type": "string",
@@ -14199,7 +14344,7 @@
           "uprn": {
             "title": "Unique Property Reference Number",
             "type": "string",
-            "description": "UPRN stands for Unique Property Reference Number and is maintained by the Ordnance Survey (OS). Local governments in the UK have allocated a unique number for each land or property.\n\nUp to 12 digits in length.\n\nMultiple Residence premises currently share the same UPRN as the parent premise.\n\nMay not be available for a small number of Great Britain addresses due to longer update cycles for Ordnance Survey's AddressBase datasets. Returns empty string \"\" in these instances, as it does for addresses outside the UK.\n\nAlthough UPRN takes an integer format, we encode and transmit this data as strings. As a 12 digit number, the UPRN can exceed the maximum safe integer `Number.MAX_SAFE_INTEGER` in most browsers causing this datapoint to be corrupted.\n\nTake special care when storing UPRN. As a 12 digit identifier, you will need 64 bits to encode every possible UPRN value. This means applications like Excel will corrupt cells containing UPRN values."
+            "description": "UPRN stands for Unique Property Reference Number and is maintained by the Ordnance Survey (OS). Local governments in the UK have allocated a unique number for each land or property.\n\nUp to 12 digits in length.\n\nMultiple Residence premises currently share the same UPRN as the parent premise.\n\nMay not be available for a small number of Great Britain addresses due to longer update cycles for Ordnance Survey's AddressBase datasets. Returns empty string \"\" in these instances, as it does for addresses outside the UK.\n\nAlthough UPRN takes an integer format, we encode and transmit this data as strings. As a 12-digit number, the UPRN can exceed the maximum safe integer `Number.MAX_SAFE_INTEGER` in most browsers causing this datapoint to be corrupted.\n\nTake special care when storing UPRN. As a 12-digit identifier, you will need 64 bits to encode every possible UPRN value. This means applications like Excel will corrupt cells containing UPRN values."
           },
           "udprn": {
             "title": "Unique Delivery Point Reference Number (UDPRN)",
@@ -15432,7 +15577,7 @@
           },
           "fit": {
             "type": "number",
-            "description": "A score represented as a number between 1 and 0. Fit compares the address elements present in your query against the matching address elements. It does not incorporate elements you have not presented in the score. A partial address (e.g. 12 Pye Green Road) will have a fit of 1 even though it is missing post town and postcode. Its confidence score will be less than 1 however because it is missing some crucial elements.\n",
+            "description": "A score represented as a number between 1 and 0. Fit compares the address elements present in your query against the matching address elements. It does not incorporate elements you have not presented in the score. A partial address (e.g. 12 Pye Green Road) will have a fit of 1 even though it is missing post town and postcode. Its confidence score will be less than 1, however, because it is missing some crucial elements.\n",
             "maximum": 1,
             "minimum": 0
           },
@@ -15640,39 +15785,9 @@
           }
         }
       },
-      "AddressSuggestion": {
-        "title": "Address Suggestion",
-        "description": "Represents an address suggestion for any address in the world",
-        "type": "object",
-        "required": [
-          "id",
-          "suggestion",
-          "urls"
-        ],
-        "example": {
-          "id": "usps_V210079628|10||3797",
-          "suggestion": "10 Downing St, Montpelier, VT, 05602",
-          "urls": {}
-        },
-        "properties": {
-          "id": {
-            "$ref": "#/components/schemas/ID"
-          },
-          "suggestion": {
-            "type": "string",
-            "description": "Address Suggestion to be displayed to the user"
-          },
-          "urls": {
-            "title": "URLs",
-            "type": "object",
-            "description": "Always an empty object (`{}`). Retrieve the full address with `id`",
-            "additionalProperties": false
-          }
-        }
-      },
       "UkAddressSuggestion": {
         "title": "UK Address Suggestion",
-        "description": "Represents a possible address given an autocomplete query.\n\nUK Address Suggestions will return a UDPRN attribute if it references a deliverable endpoint found on Royal Mail's Postcode Address File dataset.\n\nUK Address Suggestion will return a UMPRN if it references a multiple occupancy premise found on Royal Mail's Multiple Residence dataset.\n",
+        "description": "Represents a possible address given an autocomplete query.\n\nUK Address Suggestions will return a UDPRN attribute if it references a deliverable endpoint found on Royal Mail's Postcode Address File dataset.\n\nUK Address Suggestions will return a UMPRN if it references a multiple occupancy premise found on Royal Mail's Multiple Residence dataset.\n",
         "type": "object",
         "example": {
           "id": "paf_23747771",
@@ -15726,6 +15841,36 @@
           }
         }
       },
+      "AddressSuggestion": {
+        "title": "Address Suggestion",
+        "description": "Represents an address suggestion for any address in the world",
+        "type": "object",
+        "required": [
+          "id",
+          "suggestion",
+          "urls"
+        ],
+        "example": {
+          "id": "usps_V210079628|10||3797",
+          "suggestion": "10 Downing St, Montpelier, VT, 05602",
+          "urls": {}
+        },
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ID"
+          },
+          "suggestion": {
+            "type": "string",
+            "description": "Address Suggestion to be displayed to the user"
+          },
+          "urls": {
+            "title": "URLs",
+            "type": "object",
+            "description": "Always an empty object (`{}`). Retrieve the full address with `id`",
+            "additionalProperties": false
+          }
+        }
+      },
       "AutocompleteResponse": {
         "title": "Address Autocomplete Response",
         "type": "object",
@@ -15743,13 +15888,14 @@
             "properties": {
               "hits": {
                 "type": "array",
+                "description": "UK hits (the default `GBR` context) take the UK Address Suggestion shape, with `udprn`, optional `umprn` and populated `urls`. Hits in other contexts take the Address Suggestion shape, whose `urls` is empty.",
                 "items": {
                   "oneOf": [
                     {
-                      "$ref": "#/components/schemas/AddressSuggestion"
+                      "$ref": "#/components/schemas/UkAddressSuggestion"
                     },
                     {
-                      "$ref": "#/components/schemas/UkAddressSuggestion"
+                      "$ref": "#/components/schemas/AddressSuggestion"
                     }
                   ]
                 }

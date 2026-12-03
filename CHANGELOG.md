@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.2.2 (2026-12-03)
+
+### Patch Changes
+
+- Add Go and Ruby code samples to every operation
+- Document postcode paging, Multiple Residence and Welsh addresses on postcode lookups
+- Document autocomplete filter, bias and result handling; list the UK suggestion shape first
+- Drop the `bias_posttown` pointer from `bias_city` and note the `limit` cap
+- Copy fixes
+
 ## 5.2.1 (2026-11-26)
 
 ### Patch Changes

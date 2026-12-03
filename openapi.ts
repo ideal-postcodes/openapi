@@ -17,7 +17,7 @@ export interface paths {
          *
          *     Each request looks up one postcode. To extract the addresses for several postcodes, send one request per postcode.
          *
-         *     Use it to power postcode driven address searches, like [Postcode Lookup](https://docs.ideal-postcodes.co.uk/docs/postcode-lookup).
+         *     Use it to power postcode-driven address searches, like [Postcode Lookup](https://docs.ideal-postcodes.co.uk/docs/postcode-lookup).
          *
          *     Postcode lookup covers the United Kingdom, the Republic of Ireland, the Netherlands and Singapore. The API detects the format of the postcode you submit. UK and Irish postcodes are searched by default. For a Dutch or Singapore postcode, set `context` to `NLD` or `SGP`, or to `GLOBAL` to accept any supported format.
          *
@@ -39,15 +39,23 @@ export interface paths {
          *
          *     ### Suggestions
          *
-         *     If a postcode cannot be found, the API returns up to 5 of the closest matching postcodes. It corrects common errors first (e.g. mixing up `O` and `0` or `I` and `1`).
+         *     If a postcode cannot be found, the API returns up to 10 of the closest matching postcodes. It corrects common errors first (e.g. mixing up `O` and `0` or `I` and `1`).
          *
          *     If the suggestion list is small (fewer than 3), the correct postcode is likely to be among them. Notify the user or trigger new searches immediately.
          *
          *     The suggestion list is empty if the postcode has deviated too far from a valid postcode format.
          *
-         *     ## Multiple Residence
+         *     ## Paging
          *
          *     A small number of postcodes return more than 100 premises. The API returns 100 addresses per page, so use `page` to paginate the result set.
+         *
+         *     ## Multiple Residence
+         *
+         *     With Multiple Residence on your key, each household in a shared building is its own row after the building's PAF row. The rows share the building's `udprn` and usually its `uprn`, and differ by `umprn`. Key each row on `umprn` where it is set, not `udprn`.
+         *
+         *     ## Welsh Addresses
+         *
+         *     With PAF Welsh on your key, a premise in Wales that has a Welsh address appears twice: once in English and once in Welsh (e.g. post town `Newport` and `Casnewydd`). The two rows share `udprn` and `uprn`. `language` tells them apart (`en` or `cy`). Keep one row per `udprn` and `language` pair, or filter on the language you need.
          */
         get: operations["Postcodes"];
         put?: never;
@@ -71,7 +79,7 @@ export interface paths {
          *
          *     Storing the UDPRN lets you retrieve the most recent information for an address, and test whether an address has been deleted.
          *
-         *     UDPRNs are an eight digit unique numeric code (e.g. `25962203`) for any premise on the Postcode Address File, Royal Mail's database of UK addresses. The API searches PAF first, then Not Yet Built if your key is licensed for it. A UDPRN on neither dataset returns `404`.
+         *     UDPRNs are an eight-digit unique numeric code (e.g. `25962203`) for any premise on the Postcode Address File, Royal Mail's database of UK addresses. The API searches PAF first, then Not Yet Built if your key is licensed for it. A UDPRN on neither dataset returns `404`.
          *
          *     Each address returned costs a lookup.
          *
@@ -110,7 +118,7 @@ export interface paths {
          *
          *     ## Pricing
          *
-         *     Per lookup charges apply. We do not charge for empty responses.
+         *     Per-lookup charges apply. We do not charge for empty responses.
          *
          *     ## Testing
          *
@@ -279,7 +287,7 @@ export interface paths {
          *
          *     ## Confidence Score
          *
-         *     Each incorrect, missing or misspelled element subtracts from the overall confidence score.
+         *     Each incorrect, missing or misspelt element subtracts from the overall confidence score.
          *
          *     ### Deciding on an Acceptable Confidence Score Threshold
          *
@@ -331,19 +339,36 @@ export interface paths {
          *
          *     ## Query Filters
          *
-         *     Refine results by appending filters to your querystring, e.g. `postcode=sw1a2aa` for postcode `SW1A 2AA`. Invalid filters return an empty set without affecting your lookup count.
+         *     Refine results by appending filters to your querystring, e.g. `postcode=sw1a2aa` for postcode `SW1A 2AA`.
+         *
+         *     UK filter values ignore case. Postcode and post town filters also ignore spaces, so `postcode=sw1a2aa` and `postcode=SW1A 2AA` are the same filter. Stripping spaces can change the meaning of a partial value: `postcode_outward=TA1 2` is read as `TA12`, a different district. Send whole outward codes, sectors and postcodes.
          *
          *     To apply multiple filter terms, use a comma-separated list, e.g. `postcode_outward=e1,e2,e3` combines result sets for E1, E2 and E3. Unless otherwise specified, all filters support multiple terms.
          *
          *     Filters combine with `AND` logic, for instance `su_organisation_indicator=Y&postcode_area=n`. The maximum is **8** filter terms.
          *
+         *     The API does not check filter names or values:
+         *
+         *     - An unrecognised filter name is ignored, and results are returned as if it were absent
+         *     - A value that matches no address, such as a postcode that does not exist, returns an empty `hits` list with code `2000`
+         *
+         *     Neither returns an error or affects your lookup balance. Check parameter names against this reference, and treat an empty `hits` list after filtering as a possible bad value, not proof that no address exists.
+         *
          *     ## Address Bias
          *
          *     Preface bias searches with `bias_` to boost certain address results. Unlike filters, biasing allows unmatched addresses to appear with lower priority.
          *
-         *     For example, use `bias_postcode_area=SW,SE` to favour addresses in the `SW` and `SE` postcode areas. Invalid bias terms have no effect.
+         *     For example, use `bias_postcode_area=SW,SE` to favour addresses in the `SW` and `SE` postcode areas. An unrecognised bias name or a value that matches nothing has no effect and returns no error, so a misspelt bias looks like a bias that did nothing.
+         *
+         *     For UK addresses, bias by town with `bias_post_town`. `bias_city` applies to other countries only.
          *
          *     Multiple bias terms are allowed unless stated otherwise, with a combined maximum of **5**.
+         *
+         *     ## Results
+         *
+         *     `limit` defaults to 10 and is capped at 100. A query that is a full UK postcode returns every address at that postcode, up to 100, whatever `limit` says.
+         *
+         *     Hits are ordered by relevance but carry no score, and the API returns its closest matches even for an unlikely query. A hit is a candidate, not a confirmed match. To check whether an address exists, send it to `POST /cleanse/addresses`, which returns a match with a confidence score or no match.
          *
          *     ## Suggestion Format
          *
@@ -421,7 +446,7 @@ export interface paths {
          *
          *     If a filter term is invalid, e.g. `postcode=SW1A2AAA`, the API returns an empty result set and charges no lookup.
          *
-         *     You can also scope using multiple terms for the same filter with a comma separated list of terms. E.g. Restrict results to E1, E2 and E3 outward codes: `postcode_outward=e1,e2,e3`. Multiple terms are `OR`'ed, i.e. the matching result sets are combined.
+         *     You can also scope using multiple terms for the same filter with a comma-separated list of terms. E.g. Restrict results to E1, E2 and E3 outward codes: `postcode_outward=e1,e2,e3`. Multiple terms are `OR`'ed, i.e. the matching result sets are combined.
          *
          *     All filters can accept multiple terms unless stated otherwise below.
          *
@@ -439,7 +464,7 @@ export interface paths {
          *
          *     If a bias term is invalid, e.g. `bias_postcode=SW1A2AAA`, no bias is applied.
          *
-         *     You may scope using multiple terms for the same bias with a comma separated list of terms. E.g. Prefer results in the `E1`, `E2` and `E3` outward codes: `bias_postcode_outward=e1,e2,e3`.
+         *     You may scope using multiple terms for the same bias with a comma-separated list of terms. E.g. Prefer results in the `E1`, `E2` and `E3` outward codes: `bias_postcode_outward=e1,e2,e3`.
          *
          *     All biases can accept multiple terms unless stated otherwise below.
          *
@@ -7238,9 +7263,9 @@ export interface components {
              *
              *     May not be available for a small number of Great Britain addresses due to longer update cycles for Ordnance Survey's AddressBase datasets. Returns empty string "" in these instances, as it does for addresses outside the UK.
              *
-             *     Although UPRN takes an integer format, we encode and transmit this data as strings. As a 12 digit number, the UPRN can exceed the maximum safe integer `Number.MAX_SAFE_INTEGER` in most browsers causing this datapoint to be corrupted.
+             *     Although UPRN takes an integer format, we encode and transmit this data as strings. As a 12-digit number, the UPRN can exceed the maximum safe integer `Number.MAX_SAFE_INTEGER` in most browsers causing this datapoint to be corrupted.
              *
-             *     Take special care when storing UPRN. As a 12 digit identifier, you will need 64 bits to encode every possible UPRN value. This means applications like Excel will corrupt cells containing UPRN values.
+             *     Take special care when storing UPRN. As a 12-digit identifier, you will need 64 bits to encode every possible UPRN value. This means applications like Excel will corrupt cells containing UPRN values.
              */
             uprn: string;
             /**
@@ -7422,7 +7447,7 @@ export interface components {
             code: 4040;
             /** @enum {string} */
             message: "Postcode not found";
-            /** @description A list of alternate nearest matching postcodes you can try */
+            /** @description A list of alternative nearest matching postcodes you can try */
             suggestions: string[];
         };
         /**
@@ -7784,9 +7809,9 @@ export interface components {
              *
              *     May not be available for a small number of Great Britain addresses due to longer update cycles for Ordnance Survey's AddressBase datasets. Returns empty string "" in these instances, as it does for addresses outside the UK.
              *
-             *     Although UPRN takes an integer format, we encode and transmit this data as strings. As a 12 digit number, the UPRN can exceed the maximum safe integer `Number.MAX_SAFE_INTEGER` in most browsers causing this datapoint to be corrupted.
+             *     Although UPRN takes an integer format, we encode and transmit this data as strings. As a 12-digit number, the UPRN can exceed the maximum safe integer `Number.MAX_SAFE_INTEGER` in most browsers causing this datapoint to be corrupted.
              *
-             *     Take special care when storing UPRN. As a 12 digit identifier, you will need 64 bits to encode every possible UPRN value. This means applications like Excel will corrupt cells containing UPRN values.
+             *     Take special care when storing UPRN. As a 12-digit identifier, you will need 64 bits to encode every possible UPRN value. This means applications like Excel will corrupt cells containing UPRN values.
              */
             uprn: string;
             /**
@@ -8676,7 +8701,7 @@ export interface components {
             match: components["schemas"]["Address"];
             /** @description The number of addresses we matched to the input. We return the closest match by default. */
             count: number;
-            /** @description A score represented as a number between 1 and 0. Fit compares the address elements present in your query against the matching address elements. It does not incorporate elements you have not presented in the score. A partial address (e.g. 12 Pye Green Road) will have a fit of 1 even though it is missing post town and postcode. Its confidence score will be less than 1 however because it is missing some crucial elements. */
+            /** @description A score represented as a number between 1 and 0. Fit compares the address elements present in your query against the matching address elements. It does not incorporate elements you have not presented in the score. A partial address (e.g. 12 Pye Green Road) will have a fit of 1 even though it is missing post town and postcode. Its confidence score will be less than 1, however, because it is missing some crucial elements. */
             fit: number;
             /** @description A confidence score represented as a number between 1 and 0. 1 indicates a full match. 0 indicates no complete matching elements. */
             confidence: number;
@@ -8757,31 +8782,12 @@ export interface components {
             result: components["schemas"]["GbrCleanseMatch"] | components["schemas"]["GbrCleanseNoMatch"];
         };
         /**
-         * Address Suggestion
-         * @description Represents an address suggestion for any address in the world
-         * @example {
-         *       "id": "usps_V210079628|10||3797",
-         *       "suggestion": "10 Downing St, Montpelier, VT, 05602",
-         *       "urls": {}
-         *     }
-         */
-        AddressSuggestion: {
-            id: components["schemas"]["ID"];
-            /** @description Address Suggestion to be displayed to the user */
-            suggestion: string;
-            /**
-             * URLs
-             * @description Always an empty object (`{}`). Retrieve the full address with `id`
-             */
-            urls: Record<string, never>;
-        };
-        /**
          * UK Address Suggestion
          * @description Represents a possible address given an autocomplete query.
          *
          *     UK Address Suggestions will return a UDPRN attribute if it references a deliverable endpoint found on Royal Mail's Postcode Address File dataset.
          *
-         *     UK Address Suggestion will return a UMPRN if it references a multiple occupancy premise found on Royal Mail's Multiple Residence dataset.
+         *     UK Address Suggestions will return a UMPRN if it references a multiple occupancy premise found on Royal Mail's Multiple Residence dataset.
          * @example {
          *       "id": "paf_23747771",
          *       "suggestion": "Prime Minister & First Lord Of The Treasury, 10 Downing Street, London, SW1A",
@@ -8818,10 +8824,30 @@ export interface components {
                 umprn?: string;
             };
         };
+        /**
+         * Address Suggestion
+         * @description Represents an address suggestion for any address in the world
+         * @example {
+         *       "id": "usps_V210079628|10||3797",
+         *       "suggestion": "10 Downing St, Montpelier, VT, 05602",
+         *       "urls": {}
+         *     }
+         */
+        AddressSuggestion: {
+            id: components["schemas"]["ID"];
+            /** @description Address Suggestion to be displayed to the user */
+            suggestion: string;
+            /**
+             * URLs
+             * @description Always an empty object (`{}`). Retrieve the full address with `id`
+             */
+            urls: Record<string, never>;
+        };
         /** Address Autocomplete Response */
         AutocompleteResponse: {
             result: {
-                hits: (components["schemas"]["AddressSuggestion"] | components["schemas"]["UkAddressSuggestion"])[];
+                /** @description UK hits (the default `GBR` context) take the UK Address Suggestion shape, with `udprn`, optional `umprn` and populated `urls`. Hits in other contexts take the Address Suggestion shape, whose `urls` is empty. */
+                hits: (components["schemas"]["UkAddressSuggestion"] | components["schemas"]["AddressSuggestion"])[];
             };
             /**
              * Format: int32
@@ -9534,7 +9560,7 @@ export interface components {
         /**
          * @description **Page**
          *
-         *     0 indexed indicator of the page of results to receive. Virtually all postcode results are returned on page 0.
+         *     0-indexed indicator of the page of results to receive. Virtually all postcode results are returned on page 0.
          *
          *     A small number of Multiple Residence postcodes may need pagination (i.e. have more than 100 premises).
          * @example 1
@@ -9624,7 +9650,7 @@ export interface components {
          *
          *     Specifies the maximum number of records to retrieve.
          *
-         *     By default the limit is 10. Requesting a larger result set adds latency.
+         *     By default the limit is 10. Requesting a larger result set adds latency. A value above 100 is reduced to 100 without an error.
          * @example 5
          */
         LimitParam: number;
@@ -9838,7 +9864,7 @@ export interface components {
         /**
          * @description **Bias by city**
          *
-         *     Boost addresses in the named city, town or locality. Case, spaces and accents are ignored. For UK addresses use `bias_posttown`.
+         *     Boost addresses in the named city, town or locality. Case, spaces and accents are ignored.
          * @example San Francisco
          */
         BiasCityParam: string;
@@ -9949,7 +9975,7 @@ export interface operations {
                 /**
                  * @description **Page**
                  *
-                 *     0 indexed indicator of the page of results to receive. Virtually all postcode results are returned on page 0.
+                 *     0-indexed indicator of the page of results to receive. Virtually all postcode results are returned on page 0.
                  *
                  *     A small number of Multiple Residence postcodes may need pagination (i.e. have more than 100 premises).
                  * @example 1
@@ -10637,7 +10663,7 @@ export interface operations {
                  *
                  *     Specifies the maximum number of records to retrieve.
                  *
-                 *     By default the limit is 10. Requesting a larger result set adds latency.
+                 *     By default the limit is 10. Requesting a larger result set adds latency. A value above 100 is reduced to 100 without an error.
                  * @example 5
                  */
                 limit?: components["parameters"]["LimitParam"];
@@ -10851,7 +10877,7 @@ export interface operations {
                 /**
                  * @description **Bias by city**
                  *
-                 *     Boost addresses in the named city, town or locality. Case, spaces and accents are ignored. For UK addresses use `bias_posttown`.
+                 *     Boost addresses in the named city, town or locality. Case, spaces and accents are ignored.
                  * @example San Francisco
                  */
                 bias_city?: components["parameters"]["BiasCityParam"];
@@ -11012,14 +11038,14 @@ export interface operations {
                  *
                  *     Specifies the maximum number of records to retrieve.
                  *
-                 *     By default the limit is 10. Requesting a larger result set adds latency.
+                 *     By default the limit is 10. Requesting a larger result set adds latency. A value above 100 is reduced to 100 without an error.
                  * @example 5
                  */
                 limit?: components["parameters"]["LimitParam"];
                 /**
                  * @description **Page**
                  *
-                 *     0 indexed indicator of the page of results to receive. Virtually all postcode results are returned on page 0.
+                 *     0-indexed indicator of the page of results to receive. Virtually all postcode results are returned on page 0.
                  *
                  *     A small number of Multiple Residence postcodes may need pagination (i.e. have more than 100 premises).
                  * @example 1
@@ -11420,7 +11446,7 @@ export interface operations {
                  *
                  *     Specifies the maximum number of records to retrieve.
                  *
-                 *     By default the limit is 10. Requesting a larger result set adds latency.
+                 *     By default the limit is 10. Requesting a larger result set adds latency. A value above 100 is reduced to 100 without an error.
                  * @example 5
                  */
                 limit?: components["parameters"]["LimitParam"];
