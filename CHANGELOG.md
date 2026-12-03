@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.2.0 (2026-11-25)
+
+### Minor Changes
+
+- `remove_organisation` query parameter on postcode lookup, address search, UDPRN, UMPRN, address resolve and cleanse. Set it to `true` to leave organisation and department names out of the address lines
+- Cleanse `count`, licensee `daily.count` and delete `deleted` are typed as `integer`
+- PHP request samples call the `ideal-postcodes/sdk` package
+- AddressBase Premium `classification_code` is documented as the custodian's value as recorded, usually tertiary such as `RD03`, so match on prefix
+
 ## 5.1.2 (2026-10-22)
 
 ### Patch Changes

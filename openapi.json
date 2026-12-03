@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "version": "5.1.2",
+    "version": "5.2.0",
     "license": {
       "name": "Copyright (C) IDDQD Limited - All Rights Reserved",
       "url": "https://terms.ideal-postcodes.co.uk"
@@ -50,7 +50,7 @@
     {
       "name": "suggestion",
       "x-displayName": "Address Suggestion",
-      "description": "Address Suggestions are simple, human readable representations of an address. This format is sufficient for a user to determine an address match in an address autocomplete interface. A second request must be made to the API to gather fully validated address.\n\nSee our Address Search APIs for more information on address autocompletion.\n\n<SchemaDefinition schemaRef=\"#/components/schemas/AddressSuggestion\" />\n"
+      "description": "Address Suggestions are simple, human readable representations of an address. This format is sufficient for a user to determine an address match in an address autocomplete interface. A second request must be made to the API to gather a fully validated address.\n\nSee our Address Search APIs for more information on address autocompletion.\n\n<SchemaDefinition schemaRef=\"#/components/schemas/AddressSuggestion\" />\n"
     },
     {
       "name": "address",
@@ -217,6 +217,9 @@
             "$ref": "#/components/parameters/TagsParam"
           },
           {
+            "$ref": "#/components/parameters/RemoveOrganisationParam"
+          },
+          {
             "$ref": "#/components/parameters/DatasetParam"
           },
           {
@@ -340,7 +343,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$response = file_get_contents(\n  \"https://api.ideal-postcodes.co.uk/v1/postcodes/SW1A2AA?\" .\n  http_build_query([\n    \"api_key\" => \"ak_test\",\n  ])\n);\n$result = json_decode($response, true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->postcodes('SW1A2AA')->result;\n"
           }
         ]
       }
@@ -352,7 +355,7 @@
         ],
         "summary": "Retrieve by UDPRN",
         "operationId": "UDPRN",
-        "description": "Returns the full address for a Unique Delivery Point Reference Number (UDPRN).\n\nStoring the UDPRN lets you retrieve the most recent information for an address, and test whether an address has been deleted.\n\nUDPRNs are an eight digit unique numeric code (e.g. `25962203`) for any premise on the Postcode Address File, Royal Mail's database of UK addresses. The API searches PAF first, then Not Yet Built if your key is licensed for it. A UDPRN on neither dataset returns `404`.\n\nEach address returned costs a lookup.\n\n## Testing\n\nWe provide test UDPRNs that yield both successful and unsuccessful responses. They are:\n\n- `0` Returns a successful UDPRN lookup response `2000`\n- `-1` Returns \"UDPRN not found\", error `4044`\n- `-2` Returns \"no lookups remaining\", error `4020`\n- `-3` Returns \"daily (or individual) lookup limit breached\", error `4021`\n\nTest requests undergo the usual authentication and restriction rules. They surface any issues during implementation and do not cost you a lookup.\n",
+        "description": "Returns the full address for a Unique Delivery Point Reference Number (UDPRN).\n\nStoring the UDPRN lets you retrieve the most recent information for an address, and test whether an address has been deleted.\n\nUDPRNs are an eight digit unique numeric code (e.g. `25962203`) for any premise on the Postcode Address File, Royal Mail's database of UK addresses. The API searches PAF first, then Not Yet Built if your key is licensed for it. A UDPRN on neither dataset returns `404`.\n\nEach address returned costs a lookup.\n\n## Testing\n\nWe provide test UDPRNs that yield both successful and unsuccessful responses. They are:\n\n- `0` Returns a successful UDPRN lookup response `2000`\n- `-1` Returns \"UDPRN not found\", error `4044`\n- `-2` Returns \"no lookups remaining\", error `4020`\n- `-3` Returns \"daily or monthly lookup limit breached\", error `4021`\n\nTest requests undergo the usual authentication and restriction rules. They surface any issues during implementation and do not cost you a lookup.\n",
         "security": [
           {
             "ApiKey": []
@@ -375,6 +378,9 @@
           },
           {
             "$ref": "#/components/parameters/FilterParam"
+          },
+          {
+            "$ref": "#/components/parameters/RemoveOrganisationParam"
           }
         ],
         "responses": {
@@ -521,7 +527,7 @@
         ],
         "summary": "Retrieve by UMPRN",
         "operationId": "UMPRN",
-        "description": "Returns the address for a multiple occupancy household, identified by its UMPRN (Multiple Residence Unique ID).\n\nUMPRNs are a unique numeric code for any Multiple Residence household on the optional Multiple Residence dataset. Your key needs that dataset enabled. Without it, and for any UMPRN we cannot find, the API returns `404`.\n\n## Pricing\n\nPer lookup charges apply. We do not charge for empty responses.\n\n## Testing\n\nWe provide test UMPRNs that yield both successful and unsuccessful responses. They are:\n\n- `0` Returns a successful UMPRN lookup response `2000`\n- `-1` Returns \"UMPRN not found\", error `4046`\n- `-2` Returns \"no lookups remaining\", error `4020`\n- `-3` Returns \"daily (or individual) lookup limit breached\", error `4021`\n\nTest requests undergo the usual authentication and restriction rules. They surface any issues during implementation and do not cost you a lookup.\n",
+        "description": "Returns the address for a multiple occupancy household, identified by its UMPRN (Multiple Residence Unique ID).\n\nUMPRNs are a unique numeric code for any Multiple Residence household on the optional Multiple Residence dataset. Your key needs that dataset enabled. Without it, and for any UMPRN we cannot find, the API returns `404`.\n\n## Pricing\n\nPer lookup charges apply. We do not charge for empty responses.\n\n## Testing\n\nWe provide test UMPRNs that yield both successful and unsuccessful responses. They are:\n\n- `0` Returns a successful UMPRN lookup response `2000`\n- `-1` Returns \"UMPRN not found\", error `4046`\n- `-2` Returns \"no lookups remaining\", error `4020`\n- `-3` Returns \"daily or monthly lookup limit breached\", error `4021`\n\nTest requests undergo the usual authentication and restriction rules. They surface any issues during implementation and do not cost you a lookup.\n",
         "security": [
           {
             "ApiKey": []
@@ -544,6 +550,9 @@
           },
           {
             "$ref": "#/components/parameters/FilterParam"
+          },
+          {
+            "$ref": "#/components/parameters/RemoveOrganisationParam"
           }
         ],
         "responses": {
@@ -757,7 +766,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$response = file_get_contents(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test\");\n$result = json_decode($response, true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->keyAvailability('ak_test')->result;\n"
           }
         ]
       }
@@ -845,7 +854,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$response = file_get_contents(\n  \"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/details?\" .\n  http_build_query([\n    \"user_token\" => \"uk_secret\",\n  ])\n);\n$result = json_decode($response, true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->keyDetails('ak_test')->result;\n"
           }
         ]
       },
@@ -935,7 +944,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$ch = curl_init(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/details?user_token=uk_secret\");\ncurl_setopt_array($ch, [\n  CURLOPT_CUSTOMREQUEST => \"PUT\",\n  CURLOPT_HTTPHEADER => [\"Content-Type: application/json\"],\n  CURLOPT_POSTFIELDS => json_encode([\n    \"name\" => \"My Updated Key\",\n    \"daily_limit\" => [\n      \"limit\" => 1000,\n    ],\n    \"notifications\" => [\n      \"enabled\" => true,\n    ],\n  ]),\n  CURLOPT_RETURNTRANSFER => true,\n]);\n$result = json_decode(curl_exec($ch), true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->updateKeyDetails('ak_test', [\n    'name' => 'My Updated Key',\n    'daily_limit' => ['limit' => 1000],\n    'notifications' => ['enabled' => true],\n])->result;\n"
           }
         ]
       }
@@ -1024,7 +1033,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$response = file_get_contents(\n  \"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/usage?\" .\n  http_build_query([\n    \"user_token\" => \"uk_secret\",\n  ])\n);\n$result = json_decode($response, true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->keyUsage('ak_test')->result;\n"
           }
         ]
       }
@@ -1112,7 +1121,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$response = file_get_contents(\n  \"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/lookups?\" .\n  http_build_query([\n    \"user_token\" => \"uk_secret\",\n  ])\n);\n$result = json_decode($response, true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->keyLogs('ak_test');\n"
           }
         ]
       }
@@ -1123,7 +1132,7 @@
           "UK"
         ],
         "summary": "Cleanse Address",
-        "description": "Returns the closest matching address for a freeform address input, with Match Level indicators describing how closely each element of the suggested address matches the input. The more impaired the input address, the harder it is to cleanse.\n\nA cleanse that returns a match costs a lookup. A no-match response is free.\n\n## Countries\n\nCleanse defaults to the UK. Pass `context` with an ISO 3166-1 alpha-3 country\ncode to cleanse an address elsewhere, e.g. `context=USA` or `context=FRA`. The\naddress datasets your key is licensed for decide which countries it can\ncleanse.\n\nThe response shape is the same for every country: a standardised address in\n`match`, the raw source record in `match.native`, and the same confidence,\nfit and Match Level indicators. The Match Levels and confidence score are at\ntheir most discriminating for the UK, where cleanse runs against\npurpose-built indexes; elsewhere they are computed from the country's address\ndataset.\n\n## Confidence Score\n\nEach incorrect, missing or misspelled element subtracts from the overall confidence score.\n\n### Deciding on an Acceptable Confidence Score Threshold\n\nInputs differ widely between address cleanse projects. Within a project, though, they tend to repeat the same errors. Some datasets are keyed in by hand and prone to typos. Others have a persistently missing datapoint such as organisation name or postcode. There is no absolute Confidence Score threshold. Set the acceptable score project by project, based on the systematic errors in the data and your business goals.\n\nTo set a threshold, load a subset of the dataset into a spreadsheet application like Excel and sort on the score. Scrolling from top to bottom shows matches from best to worst. As you reach the lower quality searches you can judge roughly:\n\n- Which confidence scores indicate ambiguous matches (i.e. up to building level only)\n- Which confidence scores indicate a poor or no match (i.e. the nearest matching address is too far from the input address)\n\nDepending on your business goals, you can also use the Match Levels to determine an acceptable match. You may need to match only up to the thoroughfare or building name, or accurate organisation names may matter.\n",
+        "description": "Returns the closest matching address for a freeform address input, with Match Level indicators describing how closely each element of the suggested address matches the input. The more impaired the input address, the harder it is to cleanse.\n\nA cleanse that returns a match costs a lookup. A no-match response is free.\n\n## Countries\n\nCleanse defaults to the UK. Pass `context` with an ISO 3166-1 alpha-3 country code to cleanse an address elsewhere, e.g. `context=USA` or `context=FRA`. The address datasets your key is licensed for decide which countries it can cleanse.\n\nThe response shape is the same for every country: a standardised address in `match`, the raw source record in `match.native` and the same confidence, fit and Match Level indicators. The Match Levels and confidence score are at their most discriminating for the UK, where cleanse runs against purpose-built indexes; elsewhere they are computed from the country's address dataset.\n\n## Confidence Score\n\nEach incorrect, missing or misspelled element subtracts from the overall confidence score.\n\n### Deciding on an Acceptable Confidence Score Threshold\n\nInputs differ widely between address cleanse projects. Within a project, though, they tend to repeat the same errors. Some datasets are keyed in by hand and prone to typos. Others have a persistently missing datapoint such as organisation name or postcode. There is no absolute Confidence Score threshold. Set the acceptable score project by project, based on the systematic errors in the data and your business goals.\n\nTo set a threshold, load a subset of the dataset into a spreadsheet application like Excel and sort on the score. Scrolling from top to bottom shows matches from best to worst. As you reach the lower quality searches you can judge roughly:\n\n- Which confidence scores indicate ambiguous matches (i.e. up to building level only)\n- Which confidence scores indicate a poor or no match (i.e. the nearest matching address is too far from the input address)\n\nDepending on your business goals, you can also use the Match Levels to determine an acceptable match. You may need to match only up to the thoroughfare or building name, or accurate organisation names may matter.\n",
         "operationId": "AddressCleanse",
         "security": [
           {
@@ -1136,6 +1145,9 @@
           },
           {
             "$ref": "#/components/parameters/TagsParam"
+          },
+          {
+            "$ref": "#/components/parameters/RemoveOrganisationParam"
           },
           {
             "name": "context",
@@ -1228,7 +1240,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$ch = curl_init(\"https://api.ideal-postcodes.co.uk/v1/cleanse/addresses\");\ncurl_setopt_array($ch, [\n  CURLOPT_POST => true,\n  CURLOPT_HTTPHEADER => ['Authorization: api_key=\"ak_test\"', \"Content-Type: application/json\"],\n  CURLOPT_POSTFIELDS => json_encode([\n    \"query\" => \"10 downing street sw1a\",\n  ]),\n  CURLOPT_RETURNTRANSFER => true,\n]);\n$result = json_decode(curl_exec($ch), true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->addressCleanse([\n    'query' => '10 downing street sw1a',\n])->result;\n"
           }
         ]
       }
@@ -1479,7 +1491,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$response = file_get_contents(\n  \"https://api.ideal-postcodes.co.uk/v1/autocomplete/addresses?\" .\n  http_build_query([\n    \"api_key\" => \"ak_test\",\n    \"query\" => \"10 downing\",\n  ])\n);\n$result = json_decode($response, true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->findAddress(['query' => '10 downing'])->result;\n"
           }
         ]
       }
@@ -1515,6 +1527,9 @@
           },
           {
             "$ref": "#/components/parameters/TagsParam"
+          },
+          {
+            "$ref": "#/components/parameters/RemoveOrganisationParam"
           }
         ],
         "responses": {
@@ -1584,7 +1599,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$response = file_get_contents(\n  \"https://api.ideal-postcodes.co.uk/v1/autocomplete/addresses/paf_23747771/gbr?\" .\n  http_build_query([\n    \"api_key\" => \"ak_test\",\n  ])\n);\n$result = json_decode($response, true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->resolveAddress('paf_23747771')->result;\n"
           }
         ]
       }
@@ -1689,6 +1704,9 @@
             "$ref": "#/components/parameters/TagsParam"
           },
           {
+            "$ref": "#/components/parameters/RemoveOrganisationParam"
+          },
+          {
             "$ref": "#/components/parameters/DatasetParam"
           }
         ],
@@ -1753,7 +1771,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$response = file_get_contents(\n  \"https://api.ideal-postcodes.co.uk/v1/addresses?\" .\n  http_build_query([\n    \"api_key\" => \"ak_test\",\n    \"query\" => \"10 downing street london\",\n  ])\n);\n$result = json_decode($response, true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->addresses(['query' => '10 downing street london'])->result;\n"
           }
         ]
       }
@@ -1903,7 +1921,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$response = file_get_contents(\n  \"https://api.ideal-postcodes.co.uk/v1/places?\" .\n  http_build_query([\n    \"api_key\" => \"ak_test\",\n    \"query\" => \"london\",\n  ])\n);\n$result = json_decode($response, true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->findPlace(['query' => 'london'])->result;\n"
           }
         ]
       }
@@ -2134,32 +2152,32 @@
           {
             "lang": "http",
             "label": "URL",
-            "source": "https://api.ideal-postcodes.co.uk/v1/places/geonames_5353?api_key=ak_test\n"
+            "source": "https://api.ideal-postcodes.co.uk/v1/places/geonames_2643743?api_key=ak_test\n"
           },
           {
             "lang": "cURL",
             "label": "curl",
-            "source": "curl -G 'https://api.ideal-postcodes.co.uk/v1/places/geonames_5353' \\\n  -d 'api_key=ak_test'\n"
+            "source": "curl -G 'https://api.ideal-postcodes.co.uk/v1/places/geonames_2643743' \\\n  -d 'api_key=ak_test'\n"
           },
           {
             "lang": "JavaScript",
             "label": "JavaScript",
-            "source": "import { createIdpcClient, resolvePlace } from '@ideal-postcodes/sdk';\n\nconst client = createIdpcClient({ apiKey: 'ak_test' });\n\nconst { data } = await resolvePlace({\n  client,\n  path: { place: 'geonames_5353' },\n});\n"
+            "source": "import { createIdpcClient, resolvePlace } from '@ideal-postcodes/sdk';\n\nconst client = createIdpcClient({ apiKey: 'ak_test' });\n\nconst { data } = await resolvePlace({\n  client,\n  path: { place: 'geonames_2643743' },\n});\n"
           },
           {
             "lang": "Python",
             "label": "Python",
-            "source": "# pip install ideal-postcodes\nfrom ideal_postcodes import IdealPostcodes\n\nwith IdealPostcodes(\"ak_test\") as client:\n    result = client.resolve_place(\"geonames_5353\")\n"
+            "source": "# pip install ideal-postcodes\nfrom ideal_postcodes import IdealPostcodes\n\nwith IdealPostcodes(\"ak_test\") as client:\n    result = client.resolve_place(\"geonames_2643743\")\n"
           },
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/places/geonames_5353\")\nuri.query = URI.encode_www_form(api_key: \"ak_test\")\nresult = JSON.parse(Net::HTTP.get(uri))[\"result\"]\n"
+            "source": "require \"net/http\"\nrequire \"json\"\n\nuri = URI(\"https://api.ideal-postcodes.co.uk/v1/places/geonames_2643743\")\nuri.query = URI.encode_www_form(api_key: \"ak_test\")\nresult = JSON.parse(Net::HTTP.get(uri))[\"result\"]\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$response = file_get_contents(\n  \"https://api.ideal-postcodes.co.uk/v1/places/geonames_5353?\" .\n  http_build_query([\n    \"api_key\" => \"ak_test\",\n  ])\n);\n$result = json_decode($response, true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->resolvePlace('geonames_2643743')->result;\n"
           }
         ]
       }
@@ -2260,7 +2278,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$response = file_get_contents(\n  \"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/licensees?\" .\n  http_build_query([\n    \"user_token\" => \"uk_secret\",\n  ])\n);\n$result = json_decode($response, true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->listLicensees('ak_test')->result;\n"
           }
         ]
       },
@@ -2340,7 +2358,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$ch = curl_init(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/licensees?user_token=uk_secret\");\ncurl_setopt_array($ch, [\n  CURLOPT_POST => true,\n  CURLOPT_HTTPHEADER => [\"Content-Type: application/json\"],\n  CURLOPT_POSTFIELDS => json_encode([\n    \"name\" => \"Qwerty Widgets Limited\",\n    \"address\" => \"12 High Street, Manchester\",\n    \"postcode\" => \"BR8 7RE\",\n    \"whitelist\" => [],\n    \"daily\" => [\n      \"limit\" => 10000,\n    ],\n  ]),\n  CURLOPT_RETURNTRANSFER => true,\n]);\n$result = json_decode(curl_exec($ch), true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->createLicensee('ak_test', [\n    'name' => 'Qwerty Widgets Limited',\n    'address' => '12 High Street, Manchester',\n    'postcode' => 'BR8 7RE',\n    'whitelist' => [],\n    'daily' => ['limit' => 10000],\n])->result;\n"
           }
         ]
       }
@@ -2421,7 +2439,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$response = file_get_contents(\n  \"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/licensees/sl_ijoiqsxeQgXW2gkiE0X94?\" .\n  http_build_query([\n    \"user_token\" => \"uk_secret\",\n  ])\n);\n$result = json_decode($response, true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->retrieveLicensee('ak_test', 'sl_ijoiqsxeQgXW2gkiE0X94')->result;\n"
           }
         ]
       },
@@ -2469,7 +2487,7 @@
                       ],
                       "properties": {
                         "deleted": {
-                          "type": "number",
+                          "type": "integer",
                           "format": "int32",
                           "example": 1,
                           "minimum": 0
@@ -2529,7 +2547,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$ch = curl_init(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/licensees/sl_ijoiqsxeQgXW2gkiE0X94?user_token=uk_secret\");\ncurl_setopt_array($ch, [\n  CURLOPT_CUSTOMREQUEST => \"DELETE\",\n  CURLOPT_RETURNTRANSFER => true,\n]);\ncurl_exec($ch);\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->deleteLicensee('ak_test', 'sl_ijoiqsxeQgXW2gkiE0X94')->result;\n"
           }
         ]
       },
@@ -2612,7 +2630,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$ch = curl_init(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/licensees/sl_ijoiqsxeQgXW2gkiE0X94?user_token=uk_secret\");\ncurl_setopt_array($ch, [\n  CURLOPT_CUSTOMREQUEST => \"POST\",\n  CURLOPT_HTTPHEADER => [\"Content-Type: application/json\"],\n  CURLOPT_POSTFIELDS => json_encode([\n    \"daily\" => [\n      \"limit\" => 20000,\n    ],\n  ]),\n  CURLOPT_RETURNTRANSFER => true,\n]);\n$result = json_decode(curl_exec($ch), true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->updateLicensee('ak_test', 'sl_ijoiqsxeQgXW2gkiE0X94', [\n    'daily' => ['limit' => 20000],\n])->result;\n"
           }
         ]
       }
@@ -2687,7 +2705,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$ch = curl_init(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/licensees/sl_ijoiqsxeQgXW2gkiE0X94/regenerate-key?user_token=uk_secret\");\ncurl_setopt_array($ch, [\n  CURLOPT_POST => true,\n  CURLOPT_RETURNTRANSFER => true,\n]);\n$result = json_decode(curl_exec($ch), true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->regenerateLicenseeKey('ak_test', 'sl_ijoiqsxeQgXW2gkiE0X94')->result;\n"
           }
         ]
       }
@@ -2764,7 +2782,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$response = file_get_contents(\n  \"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/configs?\" .\n  http_build_query([\n    \"user_token\" => \"uk_secret\",\n  ])\n);\n$result = json_decode($response, true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->listConfigs('ak_test')->result;\n"
           }
         ]
       },
@@ -2844,7 +2862,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$ch = curl_init(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/configs?user_token=uk_secret\");\ncurl_setopt_array($ch, [\n  CURLOPT_POST => true,\n  CURLOPT_HTTPHEADER => [\"Content-Type: application/json\"],\n  CURLOPT_POSTFIELDS => json_encode([\n    \"name\" => \"woocommerce\",\n    \"payload\" => '{\"removeOrganisation\": false}',\n  ]),\n  CURLOPT_RETURNTRANSFER => true,\n]);\n$result = json_decode(curl_exec($ch), true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->createConfig('ak_test', [\n    'name' => 'woocommerce',\n    'payload' => '{\"removeOrganisation\": false}',\n])->result;\n"
           }
         ]
       }
@@ -2927,7 +2945,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$response = file_get_contents(\n  \"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/configs/woocommerce?\" .\n  http_build_query([\n    \"user_token\" => \"uk_secret\",\n  ])\n);\n$result = json_decode($response, true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->retrieveConfig('ak_test', 'woocommerce')->result;\n"
           }
         ]
       },
@@ -2975,7 +2993,7 @@
                       ],
                       "properties": {
                         "deleted": {
-                          "type": "number",
+                          "type": "integer",
                           "format": "int32",
                           "example": 1,
                           "minimum": 0
@@ -3045,7 +3063,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$ch = curl_init(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/configs/woocommerce?user_token=uk_secret\");\ncurl_setopt_array($ch, [\n  CURLOPT_CUSTOMREQUEST => \"DELETE\",\n  CURLOPT_RETURNTRANSFER => true,\n]);\ncurl_exec($ch);\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->deleteConfig('ak_test', 'woocommerce')->result;\n"
           }
         ]
       },
@@ -3138,7 +3156,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$ch = curl_init(\"https://api.ideal-postcodes.co.uk/v1/keys/ak_test/configs/woocommerce?user_token=uk_secret\");\ncurl_setopt_array($ch, [\n  CURLOPT_POST => true,\n  CURLOPT_HTTPHEADER => [\"Content-Type: application/json\"],\n  CURLOPT_POSTFIELDS => json_encode([\n    \"payload\" => '{\"removeOrganisation\": true}',\n  ]),\n  CURLOPT_RETURNTRANSFER => true,\n]);\n$result = json_decode(curl_exec($ch), true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test', 'uk_secret');\n$result = $client->updateConfig('ak_test', 'woocommerce', [\n    'payload' => '{\"removeOrganisation\": true}',\n])->result;\n"
           }
         ]
       }
@@ -3244,7 +3262,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$response = file_get_contents(\n  \"https://api.ideal-postcodes.co.uk/v1/emails?\" .\n  http_build_query([\n    \"api_key\" => \"ak_test\",\n    \"query\" => \"foo@domain.com\",\n  ])\n);\n$result = json_decode($response, true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->emailValidation(['query' => 'foo@domain.com'])->result;\n"
           }
         ]
       }
@@ -3375,7 +3393,7 @@
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n$response = file_get_contents(\n  \"https://api.ideal-postcodes.co.uk/v1/phone_numbers?\" .\n  http_build_query([\n    \"api_key\" => \"ak_test\",\n    \"query\" => \"02071128019\",\n  ])\n);\n$result = json_decode($response, true)[\"result\"];\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->phoneNumberValidation(['query' => '02071128019'])->result;\n"
           }
         ]
       }
@@ -3771,6 +3789,20 @@
         "description": "**Tags**\n\nA comma separated list of tags to query over.\n\nUseful if you want to specify the circumstances in which the request was made.\n\nIf you specify multiple tags, the response comprises only requests that satisfy all of them. Searching `\"foo,bar\"` queries only requests tagged both `\"foo\"` and `\"bar\"`.\n",
         "example": "foo,bar"
       },
+      "RemoveOrganisationParam": {
+        "name": "remove_organisation",
+        "in": "query",
+        "style": "form",
+        "explode": false,
+        "required": false,
+        "description": "**Remove Organisation**\n\nRemoves organisation and department names from the address lines (`line_1`, `line_2`, ...). Remaining lines move up. Useful when delivering to people rather than businesses.\n\nSet `remove_organisation=true` to enable.\n\n`organisation_name`, `department_name` and the `native` record are unchanged. If removing the organisation and department would leave no address lines (e.g. `Asda PLC, London, SW1A 1AA`), they are kept and the lines are returned unchanged. Building and farm names (e.g. `hofname`, `adressetilleggsnavn`, `bdg_name`) are not removed.\n",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "true"
+          ]
+        }
+      },
       "DatasetParam": {
         "name": "dataset",
         "in": "query",
@@ -3783,7 +3815,10 @@
           }
         },
         "description": "**Filter by Dataset**\n\nComma-separated list of datasets to search within.\n\nFilters results to only include addresses from the specified datasets. Useful for keys with multiple overlapping datasets enabled (e.g. `paf` and `abp`).\n",
-        "example": "paf,nyb"
+        "example": [
+          "paf",
+          "nyb"
+        ]
       },
       "ContextParam": {
         "name": "context",
@@ -3969,7 +4004,7 @@
           "type": "integer"
         },
         "description": "**Filter by UPRN**\n\nDoes not accept comma separated terms. Only a single term is permitted.\n",
-        "example": "100023336956"
+        "example": 100023336956
       },
       "CountryParam": {
         "name": "country",
@@ -5930,7 +5965,7 @@
             "type": "string",
             "maxLength": 6,
             "nullable": true,
-            "description": "Current AddressBase classification code (e.g. `RD` residential,\n`CR` commercial retail). Top-level categories: `R` Residential,\n`C` Commercial, `L` Land, `M` Military, `O` Other, `P` Parent shell,\n`U` Unclassified, `X` Dual use, `Z` Object of interest. NULL when no\ncurrent classification row exists for the UPRN.\n"
+            "description": "Current AddressBase classification code, passed through verbatim at\nwhatever level the custodian recorded. Usually tertiary (e.g. `RD03`\nsemi-detached, `RD04` terraced, `RD06` self-contained flat, `CR01`\nretail), but can be quaternary (`LP03PA`), secondary (`RD`) or primary\n(`C`). Match on prefix rather than equality. Top-level categories: `R` Residential,\n`C` Commercial, `L` Land, `M` Military, `O` Other, `P` Parent shell,\n`U` Unclassified, `X` Dual use, `Z` Object of interest. NULL when no\ncurrent classification row exists for the UPRN.\n"
           },
           "class_scheme": {
             "title": "Classification Scheme",
@@ -15391,14 +15426,14 @@
             ]
           },
           "count": {
-            "type": "number",
+            "type": "integer",
             "description": "The number of addresses we matched to the input. We return the closest match by default.\n",
             "maximum": 10,
             "minimum": 0
           },
           "fit": {
             "type": "number",
-            "description": "A score represented as number between 1 and 0. Fit compares the address elements present in your query against the matching address elements. It does not incorporate elements you have not presented in the score. A partial address (e.g. 12 Pye Green Road) will have a fit of 1 even though it is missing post town and postcode. Its confidence score will be less than 1 however because it is missing some crucial elements.\n",
+            "description": "A score represented as a number between 1 and 0. Fit compares the address elements present in your query against the matching address elements. It does not incorporate elements you have not presented in the score. A partial address (e.g. 12 Pye Green Road) will have a fit of 1 even though it is missing post town and postcode. Its confidence score will be less than 1 however because it is missing some crucial elements.\n",
             "maximum": 1,
             "minimum": 0
           },
@@ -15406,7 +15441,7 @@
             "type": "number",
             "maximum": 1,
             "minimum": 0,
-            "description": "A confidence score represented as number between 1 and 0. 1 indicates a full match. 0 indicates no complete matching elements.\n"
+            "description": "A confidence score represented as a number between 1 and 0. 1 indicates a full match. 0 indicates no complete matching elements.\n"
           },
           "organisation_match": {
             "type": "string",
@@ -15506,7 +15541,7 @@
             ]
           },
           "count": {
-            "type": "number",
+            "type": "integer",
             "description": "",
             "enum": [
               0
@@ -16338,7 +16373,7 @@
               "count": {
                 "example": 232,
                 "minimum": 0,
-                "type": "number",
+                "type": "integer",
                 "format": "int32",
                 "description": "The number of lookups performed by the licensee on the day represented by `licensees.daily.updatedAt`"
               },

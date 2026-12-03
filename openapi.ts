@@ -82,7 +82,7 @@ export interface paths {
          *     - `0` Returns a successful UDPRN lookup response `2000`
          *     - `-1` Returns "UDPRN not found", error `4044`
          *     - `-2` Returns "no lookups remaining", error `4020`
-         *     - `-3` Returns "daily (or individual) lookup limit breached", error `4021`
+         *     - `-3` Returns "daily or monthly lookup limit breached", error `4021`
          *
          *     Test requests undergo the usual authentication and restriction rules. They surface any issues during implementation and do not cost you a lookup.
          */
@@ -119,7 +119,7 @@ export interface paths {
          *     - `0` Returns a successful UMPRN lookup response `2000`
          *     - `-1` Returns "UMPRN not found", error `4046`
          *     - `-2` Returns "no lookups remaining", error `4020`
-         *     - `-3` Returns "daily (or individual) lookup limit breached", error `4021`
+         *     - `-3` Returns "daily or monthly lookup limit breached", error `4021`
          *
          *     Test requests undergo the usual authentication and restriction rules. They surface any issues during implementation and do not cost you a lookup.
          */
@@ -273,17 +273,9 @@ export interface paths {
          *
          *     ## Countries
          *
-         *     Cleanse defaults to the UK. Pass `context` with an ISO 3166-1 alpha-3 country
-         *     code to cleanse an address elsewhere, e.g. `context=USA` or `context=FRA`. The
-         *     address datasets your key is licensed for decide which countries it can
-         *     cleanse.
+         *     Cleanse defaults to the UK. Pass `context` with an ISO 3166-1 alpha-3 country code to cleanse an address elsewhere, e.g. `context=USA` or `context=FRA`. The address datasets your key is licensed for decide which countries it can cleanse.
          *
-         *     The response shape is the same for every country: a standardised address in
-         *     `match`, the raw source record in `match.native`, and the same confidence,
-         *     fit and Match Level indicators. The Match Levels and confidence score are at
-         *     their most discriminating for the UK, where cleanse runs against
-         *     purpose-built indexes; elsewhere they are computed from the country's address
-         *     dataset.
+         *     The response shape is the same for every country: a standardised address in `match`, the raw source record in `match.native` and the same confidence, fit and Match Level indicators. The Match Levels and confidence score are at their most discriminating for the UK, where cleanse runs against purpose-built indexes; elsewhere they are computed from the country's address dataset.
          *
          *     ## Confidence Score
          *
@@ -1521,8 +1513,11 @@ export interface components {
             dpa_entry_date?: string | null;
             /**
              * Classification Code
-             * @description Current AddressBase classification code (e.g. `RD` residential,
-             *     `CR` commercial retail). Top-level categories: `R` Residential,
+             * @description Current AddressBase classification code, passed through verbatim at
+             *     whatever level the custodian recorded. Usually tertiary (e.g. `RD03`
+             *     semi-detached, `RD04` terraced, `RD06` self-contained flat, `CR01`
+             *     retail), but can be quaternary (`LP03PA`), secondary (`RD`) or primary
+             *     (`C`). Match on prefix rather than equality. Top-level categories: `R` Residential,
              *     `C` Commercial, `L` Land, `M` Military, `O` Other, `P` Parent shell,
              *     `U` Unclassified, `X` Dual use, `Z` Object of interest. NULL when no
              *     current classification row exists for the UPRN.
@@ -8681,9 +8676,9 @@ export interface components {
             match: components["schemas"]["Address"];
             /** @description The number of addresses we matched to the input. We return the closest match by default. */
             count: number;
-            /** @description A score represented as number between 1 and 0. Fit compares the address elements present in your query against the matching address elements. It does not incorporate elements you have not presented in the score. A partial address (e.g. 12 Pye Green Road) will have a fit of 1 even though it is missing post town and postcode. Its confidence score will be less than 1 however because it is missing some crucial elements. */
+            /** @description A score represented as a number between 1 and 0. Fit compares the address elements present in your query against the matching address elements. It does not incorporate elements you have not presented in the score. A partial address (e.g. 12 Pye Green Road) will have a fit of 1 even though it is missing post town and postcode. Its confidence score will be less than 1 however because it is missing some crucial elements. */
             fit: number;
-            /** @description A confidence score represented as number between 1 and 0. 1 indicates a full match. 0 indicates no complete matching elements. */
+            /** @description A confidence score represented as a number between 1 and 0. 1 indicates a full match. 0 indicates no complete matching elements. */
             confidence: number;
             /**
              * @description Match indicator for the organisation
@@ -8725,7 +8720,7 @@ export interface components {
              * @enum {object|null}
              */
             match: never | null;
-            /** @enum {number} */
+            /** @enum {integer} */
             count: 0;
             /**
              * Format: float
@@ -9557,12 +9552,25 @@ export interface components {
          */
         TagsParam: string;
         /**
+         * @description **Remove Organisation**
+         *
+         *     Removes organisation and department names from the address lines (`line_1`, `line_2`, ...). Remaining lines move up. Useful when delivering to people rather than businesses.
+         *
+         *     Set `remove_organisation=true` to enable.
+         *
+         *     `organisation_name`, `department_name` and the `native` record are unchanged. If removing the organisation and department would leave no address lines (e.g. `Asda PLC, London, SW1A 1AA`), they are kept and the lines are returned unchanged. Building and farm names (e.g. `hofname`, `adressetilleggsnavn`, `bdg_name`) are not removed.
+         */
+        RemoveOrganisationParam: "true";
+        /**
          * @description **Filter by Dataset**
          *
          *     Comma-separated list of datasets to search within.
          *
          *     Filters results to only include addresses from the specified datasets. Useful for keys with multiple overlapping datasets enabled (e.g. `paf` and `abp`).
-         * @example paf,nyb
+         * @example [
+         *       "paf",
+         *       "nyb"
+         *     ]
          */
         DatasetParam: components["schemas"]["Dataset"][];
         /**
@@ -9959,12 +9967,25 @@ export interface operations {
                  */
                 tags?: components["parameters"]["TagsParam"];
                 /**
+                 * @description **Remove Organisation**
+                 *
+                 *     Removes organisation and department names from the address lines (`line_1`, `line_2`, ...). Remaining lines move up. Useful when delivering to people rather than businesses.
+                 *
+                 *     Set `remove_organisation=true` to enable.
+                 *
+                 *     `organisation_name`, `department_name` and the `native` record are unchanged. If removing the organisation and department would leave no address lines (e.g. `Asda PLC, London, SW1A 1AA`), they are kept and the lines are returned unchanged. Building and farm names (e.g. `hofname`, `adressetilleggsnavn`, `bdg_name`) are not removed.
+                 */
+                remove_organisation?: components["parameters"]["RemoveOrganisationParam"];
+                /**
                  * @description **Filter by Dataset**
                  *
                  *     Comma-separated list of datasets to search within.
                  *
                  *     Filters results to only include addresses from the specified datasets. Useful for keys with multiple overlapping datasets enabled (e.g. `paf` and `abp`).
-                 * @example paf,nyb
+                 * @example [
+                 *       "paf",
+                 *       "nyb"
+                 *     ]
                  */
                 dataset?: components["parameters"]["DatasetParam"];
                 /**
@@ -10037,6 +10058,16 @@ export interface operations {
                  * @example line_1,line_2,line_3
                  */
                 filter?: components["parameters"]["FilterParam"];
+                /**
+                 * @description **Remove Organisation**
+                 *
+                 *     Removes organisation and department names from the address lines (`line_1`, `line_2`, ...). Remaining lines move up. Useful when delivering to people rather than businesses.
+                 *
+                 *     Set `remove_organisation=true` to enable.
+                 *
+                 *     `organisation_name`, `department_name` and the `native` record are unchanged. If removing the organisation and department would leave no address lines (e.g. `Asda PLC, London, SW1A 1AA`), they are kept and the lines are returned unchanged. Building and farm names (e.g. `hofname`, `adressetilleggsnavn`, `bdg_name`) are not removed.
+                 */
+                remove_organisation?: components["parameters"]["RemoveOrganisationParam"];
             };
             header?: never;
             path: {
@@ -10097,6 +10128,16 @@ export interface operations {
                  * @example line_1,line_2,line_3
                  */
                 filter?: components["parameters"]["FilterParam"];
+                /**
+                 * @description **Remove Organisation**
+                 *
+                 *     Removes organisation and department names from the address lines (`line_1`, `line_2`, ...). Remaining lines move up. Useful when delivering to people rather than businesses.
+                 *
+                 *     Set `remove_organisation=true` to enable.
+                 *
+                 *     `organisation_name`, `department_name` and the `native` record are unchanged. If removing the organisation and department would leave no address lines (e.g. `Asda PLC, London, SW1A 1AA`), they are kept and the lines are returned unchanged. Building and farm names (e.g. `hofname`, `adressetilleggsnavn`, `bdg_name`) are not removed.
+                 */
+                remove_organisation?: components["parameters"]["RemoveOrganisationParam"];
             };
             header?: never;
             path: {
@@ -10483,6 +10524,16 @@ export interface operations {
                  */
                 tags?: components["parameters"]["TagsParam"];
                 /**
+                 * @description **Remove Organisation**
+                 *
+                 *     Removes organisation and department names from the address lines (`line_1`, `line_2`, ...). Remaining lines move up. Useful when delivering to people rather than businesses.
+                 *
+                 *     Set `remove_organisation=true` to enable.
+                 *
+                 *     `organisation_name`, `department_name` and the `native` record are unchanged. If removing the organisation and department would leave no address lines (e.g. `Asda PLC, London, SW1A 1AA`), they are kept and the lines are returned unchanged. Building and farm names (e.g. `hofname`, `adressetilleggsnavn`, `bdg_name`) are not removed.
+                 */
+                remove_organisation?: components["parameters"]["RemoveOrganisationParam"];
+                /**
                  * @description Identify the country of the address to cleanse. Defaults to UK (GBR)
                  * @example gbr
                  */
@@ -10568,7 +10619,10 @@ export interface operations {
                  *     Comma-separated list of datasets to search within.
                  *
                  *     Filters results to only include addresses from the specified datasets. Useful for keys with multiple overlapping datasets enabled (e.g. `paf` and `abp`).
-                 * @example paf,nyb
+                 * @example [
+                 *       "paf",
+                 *       "nyb"
+                 *     ]
                  */
                 dataset?: components["parameters"]["DatasetParam"];
                 /**
@@ -10885,6 +10939,16 @@ export interface operations {
                  * @example foo,bar
                  */
                 tags?: components["parameters"]["TagsParam"];
+                /**
+                 * @description **Remove Organisation**
+                 *
+                 *     Removes organisation and department names from the address lines (`line_1`, `line_2`, ...). Remaining lines move up. Useful when delivering to people rather than businesses.
+                 *
+                 *     Set `remove_organisation=true` to enable.
+                 *
+                 *     `organisation_name`, `department_name` and the `native` record are unchanged. If removing the organisation and department would leave no address lines (e.g. `Asda PLC, London, SW1A 1AA`), they are kept and the lines are returned unchanged. Building and farm names (e.g. `hofname`, `adressetilleggsnavn`, `bdg_name`) are not removed.
+                 */
+                remove_organisation?: components["parameters"]["RemoveOrganisationParam"];
             };
             header?: never;
             path: {
@@ -11136,12 +11200,25 @@ export interface operations {
                  */
                 tags?: components["parameters"]["TagsParam"];
                 /**
+                 * @description **Remove Organisation**
+                 *
+                 *     Removes organisation and department names from the address lines (`line_1`, `line_2`, ...). Remaining lines move up. Useful when delivering to people rather than businesses.
+                 *
+                 *     Set `remove_organisation=true` to enable.
+                 *
+                 *     `organisation_name`, `department_name` and the `native` record are unchanged. If removing the organisation and department would leave no address lines (e.g. `Asda PLC, London, SW1A 1AA`), they are kept and the lines are returned unchanged. Building and farm names (e.g. `hofname`, `adressetilleggsnavn`, `bdg_name`) are not removed.
+                 */
+                remove_organisation?: components["parameters"]["RemoveOrganisationParam"];
+                /**
                  * @description **Filter by Dataset**
                  *
                  *     Comma-separated list of datasets to search within.
                  *
                  *     Filters results to only include addresses from the specified datasets. Useful for keys with multiple overlapping datasets enabled (e.g. `paf` and `abp`).
-                 * @example paf,nyb
+                 * @example [
+                 *       "paf",
+                 *       "nyb"
+                 *     ]
                  */
                 dataset?: components["parameters"]["DatasetParam"];
             };
