@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "version": "5.2.0",
+    "version": "5.2.1",
     "license": {
       "name": "Copyright (C) IDDQD Limited - All Rights Reserved",
       "url": "https://terms.ideal-postcodes.co.uk"
@@ -185,7 +185,7 @@
         ],
         "summary": "Lookup Postcode",
         "operationId": "Postcodes",
-        "description": "Returns the complete list of addresses for a postcode. Postcode searches are space and case insensitive.\n\nEach request looks up one postcode. To extract the addresses for several postcodes, send one request per postcode.\n\nUse it to power postcode driven address searches, like [Postcode Lookup](/docs/postcode-lookup/).\n\nPostcode lookup covers the United Kingdom, the Republic of Ireland, the Netherlands and Singapore. The API detects the format of the postcode you submit. UK and Irish postcodes are searched by default. For a Dutch or Singapore postcode, set `context` to `NLD` or `SGP`, or to `GLOBAL` to accept any supported format.\n\nUK postcodes need PAF, Multiple Residence, Not Yet Built, PAF Alias, PAF Welsh, AddressBase or AddressBase Premium on your key. Eircodes need ECAD or ECAF. Dutch postcodes need Kadaster. Singapore postcodes need HERE Asia Pacific. Without a matching licence the request is rejected.\n\nAn unfound postcode costs no lookup. A postcode that returns addresses costs one.\n\n## Postcode Not Found\n\nInvalid postcodes do not affect your lookup balance. The API returns a `404` response with this body:\n\n```json\n{\n  \"code\": 4040,\n  \"message\": \"Postcode not found\",\n  \"suggestions\": [\"SW1A 0AA\"]\n}\n```\n\n### Suggestions\n\nIf a postcode cannot be found, the API returns up to 5 of the closest matching postcodes. It corrects common errors first (e.g. mixing up `O` and `0` or `I` and `1`).\n\nIf the suggestion list is small (fewer than 3), the correct postcode is likely to be among them. Notify the user or trigger new searches immediately.\n\nThe suggestion list is empty if the postcode has deviated too far from a valid postcode format.\n\n## Multiple Residence\n\nA small number of postcodes return more than 100 premises. The API returns 100 addresses per page, so use `page` to paginate the result set.\n",
+        "description": "Returns the complete list of addresses for a postcode. Postcode searches are space and case insensitive.\n\nEach request looks up one postcode. To extract the addresses for several postcodes, send one request per postcode.\n\nUse it to power postcode driven address searches, like [Postcode Lookup](https://docs.ideal-postcodes.co.uk/docs/postcode-lookup).\n\nPostcode lookup covers the United Kingdom, the Republic of Ireland, the Netherlands and Singapore. The API detects the format of the postcode you submit. UK and Irish postcodes are searched by default. For a Dutch or Singapore postcode, set `context` to `NLD` or `SGP`, or to `GLOBAL` to accept any supported format.\n\nUK postcodes need PAF, Multiple Residence, Not Yet Built, PAF Alias, PAF Welsh, AddressBase or AddressBase Premium on your key. Eircodes need ECAD or ECAF. Dutch postcodes need Kadaster. Singapore postcodes need HERE Asia Pacific. Without a matching licence the request is rejected.\n\nAn unfound postcode costs no lookup. A postcode that returns addresses costs one.\n\n## Postcode Not Found\n\nInvalid postcodes do not affect your lookup balance. The API returns a `404` response with this body:\n\n```json\n{\n  \"code\": 4040,\n  \"message\": \"Postcode not found\",\n  \"suggestions\": [\"SW1A 0AA\"]\n}\n```\n\n### Suggestions\n\nIf a postcode cannot be found, the API returns up to 5 of the closest matching postcodes. It corrects common errors first (e.g. mixing up `O` and `0` or `I` and `1`).\n\nIf the suggestion list is small (fewer than 3), the correct postcode is likely to be among them. Notify the user or trigger new searches immediately.\n\nThe suggestion list is empty if the postcode has deviated too far from a valid postcode format.\n\n## Multiple Residence\n\nA small number of postcodes return more than 100 premises. The API returns 100 addresses per page, so use `page` to paginate the result set.\n",
         "security": [
           {
             "ApiKey": []
@@ -1045,7 +1045,7 @@
         ],
         "summary": "Logs (CSV)",
         "operationId": "KeyLogs",
-        "description": "Returns a CSV of the paid lookups made on a key, with the information recorded against each one.\n\nThis method requires your Management Key, which can be found on your [accounts page](https://account.ideal-postcodes.co.uk/account).\n\nYou can request a maximum interval of 90 days. Without a start or end date, the interval defaults to the last 21 days.\n\nThe `Content-Type` returned is CSV (text/csv). For a non-200 response it reverts to JSON, with the error code and message in the body.\n\n## CSV Format\n\nThe CSV has no header row. Columns, in order:\n\n1. Timestamp (ISO 8601)\n2. IP address the request was received from\n3. Search term\n4. URL the request originated from\n5. Lookup type\n6. Tags\n7. Lookups consumed\n8. Licensee name (sublicensing keys only)\n9. Source IP address\n\nThe source IP column carries the address forwarded in the `IDPC-Source-IP` header. It is only recorded for keys with IP address forwarding enabled, and only when the header holds a valid IP address. It is empty otherwise.\n\n## Data Redaction\n\nWe redact Personally Identifiable Data (PII) in your usage log (including IP, source IP, search term and URL data) weekly.\n\nBy default we redact PII older than 28 days. You can change this period from your dashboard.\n\nSet the interval to `0` days to prevent PII collection altogether.\n",
+        "description": "Returns a CSV of the paid lookups made on a key, with the information recorded against each one.\n\nThis method requires your Management Key, which can be found on your [accounts page](https://account.ideal-postcodes.co.uk/account).\n\nYou can request a maximum interval of 90 days. Without a start or end date, the interval defaults to the last 21 days.\n\nThe `Content-Type` returned is CSV (text/csv). For a non-200 response it reverts to JSON, with the error code and message in the body.\n\n## CSV Format\n\nThe CSV has no header row. Columns, in order:\n\n1. Timestamp (ISO 8601)\n2. IP address the request was received from\n3. Search term\n4. URL the request originated from\n5. Lookup type\n6. Tags\n7. Lookups consumed\n8. Licensee name (sublicensing keys only)\n9. Source IP address\n\nThe source IP column carries the address forwarded in the `IDPC-Source-IP` header. It is only recorded for keys with IP address forwarding enabled, and only when the header holds a valid IP address. It is empty otherwise.\n\n## Data Redaction\n\nWe redact Personally Identifiable Information (PII) in your usage log (including IP, source IP, search term and URL data) weekly.\n\nBy default we redact PII older than 28 days. You can change this period from your dashboard.\n\nSet the interval to `0` days to prevent PII collection altogether.\n",
         "security": [
           {
             "ManagementKey": []
@@ -2202,12 +2202,11 @@
           {
             "name": "starting_after",
             "in": "query",
-            "description": "ID of the licensee after which to list results",
+            "description": "ID of the licensee after which to list results. Pass the `id` of the last licensee on the previous page.",
             "style": "form",
             "explode": false,
             "schema": {
-              "type": "integer",
-              "format": "int32"
+              "type": "string"
             }
           },
           {
@@ -15083,7 +15082,7 @@
                 "x-nullable": true,
                 "nullable": true,
                 "type": "integer",
-                "description": "`number` or `null` Limit set on the number of lookups that can be\nperformed from a single IP address. `null` means the limit is currently\ndisabled.",
+                "description": "`number` or `null`. Limit set on the number of lookups that can be\nperformed from a single IP address. `null` means the limit is currently\ndisabled.",
                 "format": "int32"
               }
             }

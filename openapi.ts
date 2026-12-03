@@ -17,7 +17,7 @@ export interface paths {
          *
          *     Each request looks up one postcode. To extract the addresses for several postcodes, send one request per postcode.
          *
-         *     Use it to power postcode driven address searches, like [Postcode Lookup](/docs/postcode-lookup/).
+         *     Use it to power postcode driven address searches, like [Postcode Lookup](https://docs.ideal-postcodes.co.uk/docs/postcode-lookup).
          *
          *     Postcode lookup covers the United Kingdom, the Republic of Ireland, the Netherlands and Singapore. The API detects the format of the postcode you submit. UK and Irish postcodes are searched by default. For a Dutch or Singapore postcode, set `context` to `NLD` or `SGP`, or to `GLOBAL` to accept any supported format.
          *
@@ -241,7 +241,7 @@ export interface paths {
          *
          *     ## Data Redaction
          *
-         *     We redact Personally Identifiable Data (PII) in your usage log (including IP, source IP, search term and URL data) weekly.
+         *     We redact Personally Identifiable Information (PII) in your usage log (including IP, source IP, search term and URL data) weekly.
          *
          *     By default we redact PII older than 28 days. You can change this period from your dashboard.
          *
@@ -8411,7 +8411,7 @@ export interface components {
             individual_limit?: {
                 /**
                  * Format: int32
-                 * @description `number` or `null` Limit set on the number of lookups that can be
+                 * @description `number` or `null`. Limit set on the number of lookups that can be
                  *     performed from a single IP address. `null` means the limit is currently
                  *     disabled.
                  * @example 30
@@ -11402,8 +11402,8 @@ export interface operations {
     ListLicensees: {
         parameters: {
             query?: {
-                /** @description ID of the licensee after which to list results */
-                starting_after?: number;
+                /** @description ID of the licensee after which to list results. Pass the `id` of the last licensee on the previous page. */
+                starting_after?: string;
                 /**
                  * @description **Management Key**
                  *

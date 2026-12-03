@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  version: 5.2.0
+  version: 5.2.1
   license:
     name: Copyright (C) IDDQD Limited - All Rights Reserved
     url: https://terms.ideal-postcodes.co.uk
@@ -311,7 +311,7 @@ paths:
 
         Each request looks up one postcode. To extract the addresses for several postcodes, send one request per postcode.
 
-        Use it to power postcode driven address searches, like [Postcode Lookup](/docs/postcode-lookup/).
+        Use it to power postcode driven address searches, like [Postcode Lookup](https://docs.ideal-postcodes.co.uk/docs/postcode-lookup).
 
         Postcode lookup covers the United Kingdom, the Republic of Ireland, the Netherlands and Singapore. The API detects the format of the postcode you submit. UK and Irish postcodes are searched by default. For a Dutch or Singapore postcode, set `context` to `NLD` or `SGP`, or to `GLOBAL` to accept any supported format.
 
@@ -1220,7 +1220,7 @@ paths:
 
         ## Data Redaction
 
-        We redact Personally Identifiable Data (PII) in your usage log (including IP, source IP, search term and URL data) weekly.
+        We redact Personally Identifiable Information (PII) in your usage log (including IP, source IP, search term and URL data) weekly.
 
         By default we redact PII older than 28 days. You can change this period from your dashboard.
 
@@ -2331,12 +2331,11 @@ paths:
         - $ref: '#/components/parameters/ApiKeyPathParam'
         - name: starting_after
           in: query
-          description: ID of the licensee after which to list results
+          description: ID of the licensee after which to list results. Pass the `id` of the last licensee on the previous page.
           style: form
           explode: false
           schema:
-            type: integer
-            format: int32
+            type: string
         - $ref: '#/components/parameters/UserTokenParam'
         - $ref: '#/components/parameters/LimitParam'
         - name: query
@@ -15616,7 +15615,7 @@ components:
               nullable: true
               type: integer
               description: |-
-                `number` or `null` Limit set on the number of lookups that can be
+                `number` or `null`. Limit set on the number of lookups that can be
                 performed from a single IP address. `null` means the limit is currently
                 disabled.
               format: int32

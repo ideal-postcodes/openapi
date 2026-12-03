@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.2.1 (2026-11-26)
+
+### Patch Changes
+
+- Type `starting_after` on the licensee list as a string, matching licensee `id`
+- Wording fixes in the key logs and postcode lookup descriptions
+
 ## 5.2.0 (2026-11-25)
 
 ### Minor Changes
