@@ -39,7 +39,7 @@ export interface paths {
          *
          *     ### Suggestions
          *
-         *     If a postcode cannot be found, the API returns up to 10 of the closest matching postcodes. It corrects common errors first (e.g. mixing up `O` and `0` or `I` and `1`).
+         *     If a postcode cannot be found, the API returns the closest matching postcodes. It corrects common errors first (e.g. mixing up `O` and `0` or `I` and `1`).
          *
          *     If the suggestion list is small (fewer than 3), the correct postcode is likely to be among them. Notify the user or trigger new searches immediately.
          *
@@ -329,7 +329,7 @@ export interface paths {
          *
          *     Step 2 decrements your lookup balance.
          *
-         *     Step 1 is not a free standalone resource. We rate limit and then suspend integrations that repeatedly make autocomplete requests without a paid Step 2 request.
+         *     Step 1 does not draw on your balance, but it is meant to be followed by Step 2. We rate limit and then suspend integrations that repeatedly fetch suggestions without resolving any.
          *
          *     ## Context
          *
@@ -339,9 +339,11 @@ export interface paths {
          *
          *     ## Query Filters
          *
-         *     Refine results by appending filters to your querystring, e.g. `postcode=sw1a2aa` for postcode `SW1A 2AA`.
+         *     Refine results with filter parameters, e.g. `postcode=sw1a2aa` restricts results to postcode `SW1A 2AA`.
          *
          *     UK filter values ignore case. Postcode and post town filters also ignore spaces, so `postcode=sw1a2aa` and `postcode=SW1A 2AA` are the same filter. Stripping spaces can change the meaning of a partial value: `postcode_outward=TA1 2` is read as `TA12`, a different district. Send whole outward codes, sectors and postcodes.
+         *
+         *     For UK addresses, filter by town with `post_town` and by postcode with `postcode`, rather than `city` and `postal_code`.
          *
          *     To apply multiple filter terms, use a comma-separated list, e.g. `postcode_outward=e1,e2,e3` combines result sets for E1, E2 and E3. Unless otherwise specified, all filters support multiple terms.
          *
@@ -400,7 +402,7 @@ export interface paths {
          * Resolve Address
          * @description Returns the complete address for an autocomplete suggestion, identified by its address ID.
          *
-         *     This is the step of the autocomplete flow that costs a lookup. Fetching suggestions is free.
+         *     This is the step of the autocomplete flow that costs a lookup. Fetching suggestions does not draw on your balance.
          *
          *     The API returns resolved addresses, including addresses outside the UK, in a UK format (up to 3 address lines) using UK nomenclature such as postcode and county.
          *
@@ -436,13 +438,13 @@ export interface paths {
          *
          *     ## Reverse Geocoding
          *
-         *     Return the addresses around a point with the `lon=` and `lat=` querystring arguments. The search radius is 100m and the API sorts addresses by distance from the point.
+         *     Return the addresses around a point with the `lon` and `lat` parameters. The search radius is 100m and the API sorts addresses by distance from the point.
          *
          *     ## Filters
          *
-         *     Narrow your results by adding filters to your query string that correspond with an address attribute.
+         *     Narrow your results with filter parameters that correspond with an address attribute.
          *
-         *     For instance, you can restrict to postcode `SW1A 2AA` by appending `postcode=sw1a2aa`.
+         *     For instance, `postcode=sw1a2aa` restricts results to postcode `SW1A 2AA`.
          *
          *     If a filter term is invalid, e.g. `postcode=SW1A2AAA`, the API returns an empty result set and charges no lookup.
          *
@@ -686,6 +688,8 @@ export interface paths {
          *     Requires an API Key licensed for email validation. A query over 320 characters is rejected.
          *
          *     A validated address decrements your lookup balance. An address the API cannot check returns `unknown` and costs no lookup. An address whose domain does not resolve, or publishes no MX records, returns `not_deliverable` and also costs no lookup. Only those two domain failures populate `suggestions`. Every other response returns an empty list.
+         *
+         *     Use `test@iddqd.org` to test your integration. It always returns the same `deliverable` response, costs no lookup and needs no email validation licence. The query is matched ignoring case and surrounding whitespace.
          */
         get: operations["EmailValidation"];
         put?: never;
@@ -709,7 +713,16 @@ export interface paths {
          *
          *     Requires an API Key licensed for phone validation.
          *
-         *     Every query decrements your lookup balance, including a number that fails to parse and a number reported as invalid.
+         *     Every query other than the test numbers below decrements your lookup balance, including a number that fails to parse and a number reported as invalid.
+         *
+         *     Use a test number to test your integration. Each always returns the same response, costs no lookup and needs no phone validation licence.
+         *
+         *     | Test number | Response |
+         *     | --- | --- |
+         *     | `+447700900000` | A valid UK mobile number |
+         *     | `+12025550100` | A valid US mobile number |
+         *
+         *     Any format of a test number is accepted, such as `447700900000`, `00447700900000` or `+1 (202) 555-0100`. In a URL, encode the `+` as `%2B`.
          */
         get: operations["PhoneNumberValidation"];
         put?: never;
@@ -8701,7 +8714,7 @@ export interface components {
             match: components["schemas"]["Address"];
             /** @description The number of addresses we matched to the input. We return the closest match by default. */
             count: number;
-            /** @description A score represented as a number between 1 and 0. Fit compares the address elements present in your query against the matching address elements. It does not incorporate elements you have not presented in the score. A partial address (e.g. 12 Pye Green Road) will have a fit of 1 even though it is missing post town and postcode. Its confidence score will be less than 1, however, because it is missing some crucial elements. */
+            /** @description A score represented as a number between 1 and 0. Fit compares the address elements present in your query against the matching address elements. It does not incorporate elements you have not presented in the score. Fit and `confidence` are usually equal. Base decisions on `confidence`. */
             fit: number;
             /** @description A confidence score represented as a number between 1 and 0. 1 indicates a full match. 0 indicates no complete matching elements. */
             confidence: number;
@@ -9457,12 +9470,12 @@ export interface components {
             valid: true;
             /**
              * @description Phone number formatted to local standard
-             * @example 020 7112 8019
+             * @example 07700 900000
              */
             national_format: string;
             /**
              * @description Phone number formatted to international standard
-             * @example 442071128019
+             * @example +44 7700 900000
              */
             international_format: string;
             /**
@@ -9582,7 +9595,7 @@ export interface components {
          *
          *     Removes organisation and department names from the address lines (`line_1`, `line_2`, ...). Remaining lines move up. Useful when delivering to people rather than businesses.
          *
-         *     Set `remove_organisation=true` to enable.
+         *     Set to `true` to enable.
          *
          *     `organisation_name`, `department_name` and the `native` record are unchanged. If removing the organisation and department would leave no address lines (e.g. `Asda PLC, London, SW1A 1AA`), they are kept and the lines are returned unchanged. Building and farm names (e.g. `hofname`, `adressetilleggsnavn`, `bdg_name`) are not removed.
          */
@@ -9668,7 +9681,7 @@ export interface components {
          *
          *     Biases search based on approximate geolocation of IP address.
          *
-         *     Set `bias_ip=true` to enable.
+         *     Set to `true` to enable.
          */
         BiasIpParam: "true";
         /**
@@ -9801,7 +9814,7 @@ export interface components {
         /**
          * @description **Filter by postal code**
          *
-         *     Restrict results to addresses with a matching full postal code. Case, spaces and hyphens are ignored. For US addresses the full postal code is the nine digit ZIP+4 (`941021234`); filter on `postal_code_3` for a five digit ZIP. For UK addresses use `postcode`.
+         *     Restrict results to addresses with a matching full postal code. Case, spaces and hyphens are ignored. For US addresses the full postal code is the nine digit ZIP+4 (`941021234`); filter on `postal_code_3` for a five digit ZIP.
          * @example 94102-1234
          */
         PostalCodeParam: string;
@@ -9822,7 +9835,7 @@ export interface components {
         /**
          * @description **Filter by city**
          *
-         *     Restrict results to addresses in the named city, town or locality. Case, spaces and accents are ignored, so `San Francisco` and `sanfrancisco` match the same addresses. For UK addresses use `post_town`.
+         *     Restrict results to addresses in the named city, town or locality. Case, spaces and accents are ignored, so `San Francisco` and `sanfrancisco` match the same addresses.
          * @example San Francisco
          */
         CityParam: string;
@@ -9924,9 +9937,9 @@ export interface components {
          */
         CountryIsoParam: string;
         /**
-         * @description **Bias by Country**
-         *     Bias by country ISO code. Uses 3 letter country code (ISO 3166-1) standard.
-         *     Bias by multiple countries with a comma separated list. E.g. `GBR,IRL`
+         * @description **Bias by country ISO code**
+         *     Boost addresses in the given country, as a 3 letter ISO 3166-1 code.
+         *     Bias by multiple countries with a comma-separated list, e.g. `GBR,IRL`.
          * @example GBR
          */
         BiasCountryIsoParam: string;
@@ -9997,7 +10010,7 @@ export interface operations {
                  *
                  *     Removes organisation and department names from the address lines (`line_1`, `line_2`, ...). Remaining lines move up. Useful when delivering to people rather than businesses.
                  *
-                 *     Set `remove_organisation=true` to enable.
+                 *     Set to `true` to enable.
                  *
                  *     `organisation_name`, `department_name` and the `native` record are unchanged. If removing the organisation and department would leave no address lines (e.g. `Asda PLC, London, SW1A 1AA`), they are kept and the lines are returned unchanged. Building and farm names (e.g. `hofname`, `adressetilleggsnavn`, `bdg_name`) are not removed.
                  */
@@ -10089,7 +10102,7 @@ export interface operations {
                  *
                  *     Removes organisation and department names from the address lines (`line_1`, `line_2`, ...). Remaining lines move up. Useful when delivering to people rather than businesses.
                  *
-                 *     Set `remove_organisation=true` to enable.
+                 *     Set to `true` to enable.
                  *
                  *     `organisation_name`, `department_name` and the `native` record are unchanged. If removing the organisation and department would leave no address lines (e.g. `Asda PLC, London, SW1A 1AA`), they are kept and the lines are returned unchanged. Building and farm names (e.g. `hofname`, `adressetilleggsnavn`, `bdg_name`) are not removed.
                  */
@@ -10159,7 +10172,7 @@ export interface operations {
                  *
                  *     Removes organisation and department names from the address lines (`line_1`, `line_2`, ...). Remaining lines move up. Useful when delivering to people rather than businesses.
                  *
-                 *     Set `remove_organisation=true` to enable.
+                 *     Set to `true` to enable.
                  *
                  *     `organisation_name`, `department_name` and the `native` record are unchanged. If removing the organisation and department would leave no address lines (e.g. `Asda PLC, London, SW1A 1AA`), they are kept and the lines are returned unchanged. Building and farm names (e.g. `hofname`, `adressetilleggsnavn`, `bdg_name`) are not removed.
                  */
@@ -10554,7 +10567,7 @@ export interface operations {
                  *
                  *     Removes organisation and department names from the address lines (`line_1`, `line_2`, ...). Remaining lines move up. Useful when delivering to people rather than businesses.
                  *
-                 *     Set `remove_organisation=true` to enable.
+                 *     Set to `true` to enable.
                  *
                  *     `organisation_name`, `department_name` and the `native` record are unchanged. If removing the organisation and department would leave no address lines (e.g. `Asda PLC, London, SW1A 1AA`), they are kept and the lines are returned unchanged. Building and farm names (e.g. `hofname`, `adressetilleggsnavn`, `bdg_name`) are not removed.
                  */
@@ -10681,7 +10694,7 @@ export interface operations {
                  *
                  *     Biases search based on approximate geolocation of IP address.
                  *
-                 *     Set `bias_ip=true` to enable.
+                 *     Set to `true` to enable.
                  */
                 bias_ip?: components["parameters"]["BiasIpParam"];
                 /**
@@ -10814,7 +10827,7 @@ export interface operations {
                 /**
                  * @description **Filter by postal code**
                  *
-                 *     Restrict results to addresses with a matching full postal code. Case, spaces and hyphens are ignored. For US addresses the full postal code is the nine digit ZIP+4 (`941021234`); filter on `postal_code_3` for a five digit ZIP. For UK addresses use `postcode`.
+                 *     Restrict results to addresses with a matching full postal code. Case, spaces and hyphens are ignored. For US addresses the full postal code is the nine digit ZIP+4 (`941021234`); filter on `postal_code_3` for a five digit ZIP.
                  * @example 94102-1234
                  */
                 postal_code?: components["parameters"]["PostalCodeParam"];
@@ -10835,7 +10848,7 @@ export interface operations {
                 /**
                  * @description **Filter by city**
                  *
-                 *     Restrict results to addresses in the named city, town or locality. Case, spaces and accents are ignored, so `San Francisco` and `sanfrancisco` match the same addresses. For UK addresses use `post_town`.
+                 *     Restrict results to addresses in the named city, town or locality. Case, spaces and accents are ignored, so `San Francisco` and `sanfrancisco` match the same addresses.
                  * @example San Francisco
                  */
                 city?: components["parameters"]["CityParam"];
@@ -10970,7 +10983,7 @@ export interface operations {
                  *
                  *     Removes organisation and department names from the address lines (`line_1`, `line_2`, ...). Remaining lines move up. Useful when delivering to people rather than businesses.
                  *
-                 *     Set `remove_organisation=true` to enable.
+                 *     Set to `true` to enable.
                  *
                  *     `organisation_name`, `department_name` and the `native` record are unchanged. If removing the organisation and department would leave no address lines (e.g. `Asda PLC, London, SW1A 1AA`), they are kept and the lines are returned unchanged. Building and farm names (e.g. `hofname`, `adressetilleggsnavn`, `bdg_name`) are not removed.
                  */
@@ -11230,7 +11243,7 @@ export interface operations {
                  *
                  *     Removes organisation and department names from the address lines (`line_1`, `line_2`, ...). Remaining lines move up. Useful when delivering to people rather than businesses.
                  *
-                 *     Set `remove_organisation=true` to enable.
+                 *     Set to `true` to enable.
                  *
                  *     `organisation_name`, `department_name` and the `native` record are unchanged. If removing the organisation and department would leave no address lines (e.g. `Asda PLC, London, SW1A 1AA`), they are kept and the lines are returned unchanged. Building and farm names (e.g. `hofname`, `adressetilleggsnavn`, `bdg_name`) are not removed.
                  */
@@ -11295,7 +11308,7 @@ export interface operations {
                  * @example ak_test
                  */
                 api_key?: components["parameters"]["ApiKeyParam"];
-                /** @description Specifies the place to query. Can be shortened to `q=` */
+                /** @description Specifies the place to query. `q` is accepted as an alias. */
                 query?: string;
                 /**
                  * @description **Filter by Country**
@@ -11307,9 +11320,9 @@ export interface operations {
                  */
                 country_iso?: components["parameters"]["CountryIsoParam"];
                 /**
-                 * @description **Bias by Country**
-                 *     Bias by country ISO code. Uses 3 letter country code (ISO 3166-1) standard.
-                 *     Bias by multiple countries with a comma separated list. E.g. `GBR,IRL`
+                 * @description **Bias by country ISO code**
+                 *     Boost addresses in the given country, as a 3 letter ISO 3166-1 code.
+                 *     Bias by multiple countries with a comma-separated list, e.g. `GBR,IRL`.
                  * @example GBR
                  */
                 bias_country_iso?: components["parameters"]["BiasCountryIsoParam"];
@@ -11327,7 +11340,7 @@ export interface operations {
                  *
                  *     Biases search based on approximate geolocation of IP address.
                  *
-                 *     Set `bias_ip=true` to enable.
+                 *     Set to `true` to enable.
                  */
                 bias_ip?: components["parameters"]["BiasIpParam"];
             };
@@ -11450,7 +11463,7 @@ export interface operations {
                  * @example 5
                  */
                 limit?: components["parameters"]["LimitParam"];
-                /** @description Filter results by licensee name. Can be shortened to `q=` */
+                /** @description Filter results by licensee name. `q` is accepted as an alias. */
                 query?: string;
             };
             header?: never;

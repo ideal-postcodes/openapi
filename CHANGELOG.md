@@ -1,5 +1,23 @@
 # Changelog
 
+## 5.3.0 (2026-12-04)
+
+### Minor Changes
+
+- Document the test values `test@iddqd.org` on `GET /emails` and `+447700900000` on `GET /phone_numbers`. Each returns a fixed result, costs no lookup and needs no email or phone licence, and is now the example for its operation
+- Add the `remove_organisation` parameter to postcode lookup, UDPRN, UMPRN, address search, autocomplete resolve and address cleanse. It drops organisation and department names from the address lines
+- `Carrier.network_type` can be `null`. Counts and the `deleted` flag on delete responses are typed `integer`
+- Wording fixes to field and operation descriptions
+
+## 5.2.3 (2026-12-04)
+
+### Patch Changes
+
+- Drop the postcode suggestion count: the API returns the closest matching postcodes
+- Say autocomplete suggestions do not draw on your balance and resolving costs a lookup
+- Describe parameters without querystring syntax; fix the repeated `bias_country_iso` heading
+- Stop promising `fit` and `confidence` diverge on partial addresses
+
 ## 5.2.2 (2026-12-03)
 
 ### Patch Changes

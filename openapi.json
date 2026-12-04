@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "version": "5.2.2",
+    "version": "5.3.0",
     "license": {
       "name": "Copyright (C) IDDQD Limited - All Rights Reserved",
       "url": "https://terms.ideal-postcodes.co.uk"
@@ -185,7 +185,7 @@
         ],
         "summary": "Lookup Postcode",
         "operationId": "Postcodes",
-        "description": "Returns the complete list of addresses for a postcode. Postcode searches are space and case insensitive.\n\nEach request looks up one postcode. To extract the addresses for several postcodes, send one request per postcode.\n\nUse it to power postcode-driven address searches, like [Postcode Lookup](https://docs.ideal-postcodes.co.uk/docs/postcode-lookup).\n\nPostcode lookup covers the United Kingdom, the Republic of Ireland, the Netherlands and Singapore. The API detects the format of the postcode you submit. UK and Irish postcodes are searched by default. For a Dutch or Singapore postcode, set `context` to `NLD` or `SGP`, or to `GLOBAL` to accept any supported format.\n\nUK postcodes need PAF, Multiple Residence, Not Yet Built, PAF Alias, PAF Welsh, AddressBase or AddressBase Premium on your key. Eircodes need ECAD or ECAF. Dutch postcodes need Kadaster. Singapore postcodes need HERE Asia Pacific. Without a matching licence the request is rejected.\n\nAn unfound postcode costs no lookup. A postcode that returns addresses costs one.\n\n## Postcode Not Found\n\nInvalid postcodes do not affect your lookup balance. The API returns a `404` response with this body:\n\n```json\n{\n  \"code\": 4040,\n  \"message\": \"Postcode not found\",\n  \"suggestions\": [\"SW1A 0AA\"]\n}\n```\n\n### Suggestions\n\nIf a postcode cannot be found, the API returns up to 10 of the closest matching postcodes. It corrects common errors first (e.g. mixing up `O` and `0` or `I` and `1`).\n\nIf the suggestion list is small (fewer than 3), the correct postcode is likely to be among them. Notify the user or trigger new searches immediately.\n\nThe suggestion list is empty if the postcode has deviated too far from a valid postcode format.\n\n## Paging\n\nA small number of postcodes return more than 100 premises. The API returns 100 addresses per page, so use `page` to paginate the result set.\n\n## Multiple Residence\n\nWith Multiple Residence on your key, each household in a shared building is its own row after the building's PAF row. The rows share the building's `udprn` and usually its `uprn`, and differ by `umprn`. Key each row on `umprn` where it is set, not `udprn`.\n\n## Welsh Addresses\n\nWith PAF Welsh on your key, a premise in Wales that has a Welsh address appears twice: once in English and once in Welsh (e.g. post town `Newport` and `Casnewydd`). The two rows share `udprn` and `uprn`. `language` tells them apart (`en` or `cy`). Keep one row per `udprn` and `language` pair, or filter on the language you need.\n",
+        "description": "Returns the complete list of addresses for a postcode. Postcode searches are space and case insensitive.\n\nEach request looks up one postcode. To extract the addresses for several postcodes, send one request per postcode.\n\nUse it to power postcode-driven address searches, like [Postcode Lookup](https://docs.ideal-postcodes.co.uk/docs/postcode-lookup).\n\nPostcode lookup covers the United Kingdom, the Republic of Ireland, the Netherlands and Singapore. The API detects the format of the postcode you submit. UK and Irish postcodes are searched by default. For a Dutch or Singapore postcode, set `context` to `NLD` or `SGP`, or to `GLOBAL` to accept any supported format.\n\nUK postcodes need PAF, Multiple Residence, Not Yet Built, PAF Alias, PAF Welsh, AddressBase or AddressBase Premium on your key. Eircodes need ECAD or ECAF. Dutch postcodes need Kadaster. Singapore postcodes need HERE Asia Pacific. Without a matching licence the request is rejected.\n\nAn unfound postcode costs no lookup. A postcode that returns addresses costs one.\n\n## Postcode Not Found\n\nInvalid postcodes do not affect your lookup balance. The API returns a `404` response with this body:\n\n```json\n{\n  \"code\": 4040,\n  \"message\": \"Postcode not found\",\n  \"suggestions\": [\"SW1A 0AA\"]\n}\n```\n\n### Suggestions\n\nIf a postcode cannot be found, the API returns the closest matching postcodes. It corrects common errors first (e.g. mixing up `O` and `0` or `I` and `1`).\n\nIf the suggestion list is small (fewer than 3), the correct postcode is likely to be among them. Notify the user or trigger new searches immediately.\n\nThe suggestion list is empty if the postcode has deviated too far from a valid postcode format.\n\n## Paging\n\nA small number of postcodes return more than 100 premises. The API returns 100 addresses per page, so use `page` to paginate the result set.\n\n## Multiple Residence\n\nWith Multiple Residence on your key, each household in a shared building is its own row after the building's PAF row. The rows share the building's `udprn` and usually its `uprn`, and differ by `umprn`. Key each row on `umprn` where it is set, not `udprn`.\n\n## Welsh Addresses\n\nWith PAF Welsh on your key, a premise in Wales that has a Welsh address appears twice: once in English and once in Welsh (e.g. post town `Newport` and `Casnewydd`). The two rows share `udprn` and `uprn`. `language` tells them apart (`en` or `cy`). Keep one row per `udprn` and `language` pair, or filter on the language you need.\n",
         "security": [
           {
             "ApiKey": []
@@ -1296,7 +1296,7 @@
           "Address Search"
         ],
         "summary": "Find Address",
-        "description": "Returns address suggestions for a partial address, ordered by relevance. Use it to power real-time address autofill.\n\nConsider our address autocomplete JavaScript libraries, which add address lookup to a form without calling this API directly.\n\n## API Usage\n\nImplementing our Address Autocomplete API involves:\n\n1. Fetch address suggestions with `/autocomplete/addresses`\n2. Acquire the complete address using the ID from the suggestion\n\nStep 2 decrements your lookup balance.\n\nStep 1 is not a free standalone resource. We rate limit and then suspend integrations that repeatedly make autocomplete requests without a paid Step 2 request.\n\n## Context\n\n`context` limits the search, usually to a single country. It defaults to `GBR`, and an unrecognised context falls back to that default. If your key is not licensed for the datasets covering the context, the request is rejected.\n\nQuerying a full postcode within a supported context returns the entire address list for that postcode.\n\n## Query Filters\n\nRefine results by appending filters to your querystring, e.g. `postcode=sw1a2aa` for postcode `SW1A 2AA`.\n\nUK filter values ignore case. Postcode and post town filters also ignore spaces, so `postcode=sw1a2aa` and `postcode=SW1A 2AA` are the same filter. Stripping spaces can change the meaning of a partial value: `postcode_outward=TA1 2` is read as `TA12`, a different district. Send whole outward codes, sectors and postcodes.\n\nTo apply multiple filter terms, use a comma-separated list, e.g. `postcode_outward=e1,e2,e3` combines result sets for E1, E2 and E3. Unless otherwise specified, all filters support multiple terms.\n\nFilters combine with `AND` logic, for instance `su_organisation_indicator=Y&postcode_area=n`. The maximum is **8** filter terms.\n\nThe API does not check filter names or values:\n\n- An unrecognised filter name is ignored, and results are returned as if it were absent\n- A value that matches no address, such as a postcode that does not exist, returns an empty `hits` list with code `2000`\n\nNeither returns an error or affects your lookup balance. Check parameter names against this reference, and treat an empty `hits` list after filtering as a possible bad value, not proof that no address exists.\n\n## Address Bias\n\nPreface bias searches with `bias_` to boost certain address results. Unlike filters, biasing allows unmatched addresses to appear with lower priority.\n\nFor example, use `bias_postcode_area=SW,SE` to favour addresses in the `SW` and `SE` postcode areas. An unrecognised bias name or a value that matches nothing has no effect and returns no error, so a misspelt bias looks like a bias that did nothing.\n\nFor UK addresses, bias by town with `bias_post_town`. `bias_city` applies to other countries only.\n\nMultiple bias terms are allowed unless stated otherwise, with a combined maximum of **5**.\n\n## Results\n\n`limit` defaults to 10 and is capped at 100. A query that is a full UK postcode returns every address at that postcode, up to 100, whatever `limit` says.\n\nHits are ordered by relevance but carry no score, and the API returns its closest matches even for an unlikely query. A hit is a candidate, not a confirmed match. To check whether an address exists, send it to `POST /cleanse/addresses`, which returns a match with a confidence score or no match.\n\n## Suggestion Format\n\nThe suggestion format is subject to change. We recommend using the suggestion as-is to avoid integration issues.\n\n## Rate Limiting and Cost\n\nThe default rate limit is 3,000 requests per 5 minutes, counted per key and IP address. The `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` headers report where you stand.\n\nAutocomplete API usage does not impact your balance, but resolving a suggestion to a full address requires a paid request. Autocomplete requests without subsequent paid requests may lead to rate limiting or suspension.\n",
+        "description": "Returns address suggestions for a partial address, ordered by relevance. Use it to power real-time address autofill.\n\nConsider our address autocomplete JavaScript libraries, which add address lookup to a form without calling this API directly.\n\n## API Usage\n\nImplementing our Address Autocomplete API involves:\n\n1. Fetch address suggestions with `/autocomplete/addresses`\n2. Acquire the complete address using the ID from the suggestion\n\nStep 2 decrements your lookup balance.\n\nStep 1 does not draw on your balance, but it is meant to be followed by Step 2. We rate limit and then suspend integrations that repeatedly fetch suggestions without resolving any.\n\n## Context\n\n`context` limits the search, usually to a single country. It defaults to `GBR`, and an unrecognised context falls back to that default. If your key is not licensed for the datasets covering the context, the request is rejected.\n\nQuerying a full postcode within a supported context returns the entire address list for that postcode.\n\n## Query Filters\n\nRefine results with filter parameters, e.g. `postcode=sw1a2aa` restricts results to postcode `SW1A 2AA`.\n\nUK filter values ignore case. Postcode and post town filters also ignore spaces, so `postcode=sw1a2aa` and `postcode=SW1A 2AA` are the same filter. Stripping spaces can change the meaning of a partial value: `postcode_outward=TA1 2` is read as `TA12`, a different district. Send whole outward codes, sectors and postcodes.\n\nFor UK addresses, filter by town with `post_town` and by postcode with `postcode`, rather than `city` and `postal_code`.\n\nTo apply multiple filter terms, use a comma-separated list, e.g. `postcode_outward=e1,e2,e3` combines result sets for E1, E2 and E3. Unless otherwise specified, all filters support multiple terms.\n\nFilters combine with `AND` logic, for instance `su_organisation_indicator=Y&postcode_area=n`. The maximum is **8** filter terms.\n\nThe API does not check filter names or values:\n\n- An unrecognised filter name is ignored, and results are returned as if it were absent\n- A value that matches no address, such as a postcode that does not exist, returns an empty `hits` list with code `2000`\n\nNeither returns an error or affects your lookup balance. Check parameter names against this reference, and treat an empty `hits` list after filtering as a possible bad value, not proof that no address exists.\n\n## Address Bias\n\nPreface bias searches with `bias_` to boost certain address results. Unlike filters, biasing allows unmatched addresses to appear with lower priority.\n\nFor example, use `bias_postcode_area=SW,SE` to favour addresses in the `SW` and `SE` postcode areas. An unrecognised bias name or a value that matches nothing has no effect and returns no error, so a misspelt bias looks like a bias that did nothing.\n\nFor UK addresses, bias by town with `bias_post_town`. `bias_city` applies to other countries only.\n\nMultiple bias terms are allowed unless stated otherwise, with a combined maximum of **5**.\n\n## Results\n\n`limit` defaults to 10 and is capped at 100. A query that is a full UK postcode returns every address at that postcode, up to 100, whatever `limit` says.\n\nHits are ordered by relevance but carry no score, and the API returns its closest matches even for an unlikely query. A hit is a candidate, not a confirmed match. To check whether an address exists, send it to `POST /cleanse/addresses`, which returns a match with a confidence score or no match.\n\n## Suggestion Format\n\nThe suggestion format is subject to change. We recommend using the suggestion as-is to avoid integration issues.\n\n## Rate Limiting and Cost\n\nThe default rate limit is 3,000 requests per 5 minutes, counted per key and IP address. The `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` headers report where you stand.\n\nAutocomplete API usage does not impact your balance, but resolving a suggestion to a full address requires a paid request. Autocomplete requests without subsequent paid requests may lead to rate limiting or suspension.\n",
         "operationId": "FindAddress",
         "security": [
           {
@@ -1553,7 +1553,7 @@
         ],
         "summary": "Resolve Address",
         "operationId": "ResolveAddress",
-        "description": "Returns the complete address for an autocomplete suggestion, identified by its address ID.\n\nThis is the step of the autocomplete flow that costs a lookup. Fetching suggestions is free.\n\nThe API returns resolved addresses, including addresses outside the UK, in a UK format (up to 3 address lines) using UK nomenclature such as postcode and county.\n\nAn ID that matches no address returns `404`.\n",
+        "description": "Returns the complete address for an autocomplete suggestion, identified by its address ID.\n\nThis is the step of the autocomplete flow that costs a lookup. Fetching suggestions does not draw on your balance.\n\nThe API returns resolved addresses, including addresses outside the UK, in a UK format (up to 3 address lines) using UK nomenclature such as postcode and county.\n\nAn ID that matches no address returns `404`.\n",
         "security": [
           {
             "ApiKey": []
@@ -1665,7 +1665,7 @@
           "UK"
         ],
         "summary": "Extract Addresses",
-        "description": "Returns a list of UK addresses matching the query, ordered by relevance score. `limit` defaults to 10 and caps at 100. `page` defaults to 0.\n\nYou may only extract a single address from each request. To extract multiple addresses, you must perform an individual request for each address.\n\nIf the query is a valid postcode, the API returns the whole address list for that postcode and raises the limit to 100. Use `page` to reach the rest of a postcode holding more than 100 premises. You cannot page beyond 10,000 results.\n\nYour key needs at least one of PAF, Multiple Residence, Not Yet Built, PAF Alias, PAF Welsh, AddressBase or AddressBase Premium. Without one the request is rejected.\n\nA request that returns at least one address costs a lookup. Empty result sets are free.\n\n## Reverse Geocoding\n\nReturn the addresses around a point with the `lon=` and `lat=` querystring arguments. The search radius is 100m and the API sorts addresses by distance from the point.\n\n## Filters\n\nNarrow your results by adding filters to your query string that correspond with an address attribute.\n\nFor instance, you can restrict to postcode `SW1A 2AA` by appending `postcode=sw1a2aa`.\n\nIf a filter term is invalid, e.g. `postcode=SW1A2AAA`, the API returns an empty result set and charges no lookup.\n\nYou can also scope using multiple terms for the same filter with a comma-separated list of terms. E.g. Restrict results to E1, E2 and E3 outward codes: `postcode_outward=e1,e2,e3`. Multiple terms are `OR`'ed, i.e. the matching result sets are combined.\n\nAll filters can accept multiple terms unless stated otherwise below.\n\nMultiple filters can also be combined. E.g. Restrict results to small user organisations in the N postcode area: `su_organisation_indicator=Y&postcode_area=n`. Multiple filters are `AND`'ed, i.e. each additional filter narrows the result set.\n\nA combined maximum of 8 terms is allowed across all filters.\n\n## Biases\n\nYou can boost address results that correspond with a given address attribute. All bias searches are prefixed with `bias_`.\n\nBiased searches, unlike filtered searches, still allow unmatched addresses to appear. They rank lower.\n\nFor instance, you can boost addresses with postcode areas `SW` and `SE` by appending `bias_postcode_area=SW,SE`.\n\nIf a bias term is invalid, e.g. `bias_postcode=SW1A2AAA`, no bias is applied.\n\nYou may scope using multiple terms for the same bias with a comma-separated list of terms. E.g. Prefer results in the `E1`, `E2` and `E3` outward codes: `bias_postcode_outward=e1,e2,e3`.\n\nAll biases can accept multiple terms unless stated otherwise below.\n\nA combined maximum of 5 terms is allowed across all biases.\n\n## Search by Postcode and Building Name or Number\n\nSearch by postcode and building attribute with the postcode filter and query argument. E.g. For \"SW1A 2AA Prime Minister\" `/v1/addresses?postcode=sw1a2aa&q=prime minister`.\n\nUsing a filter means a postcode mismatch returns no results and costs no lookup.\n\n### Search by UPRN\n\nSearch by UPRN using the `uprn` filter and excluding the query argument. E.g. `/v1/addresses?uprn=100`.\n",
+        "description": "Returns a list of UK addresses matching the query, ordered by relevance score. `limit` defaults to 10 and caps at 100. `page` defaults to 0.\n\nYou may only extract a single address from each request. To extract multiple addresses, you must perform an individual request for each address.\n\nIf the query is a valid postcode, the API returns the whole address list for that postcode and raises the limit to 100. Use `page` to reach the rest of a postcode holding more than 100 premises. You cannot page beyond 10,000 results.\n\nYour key needs at least one of PAF, Multiple Residence, Not Yet Built, PAF Alias, PAF Welsh, AddressBase or AddressBase Premium. Without one the request is rejected.\n\nA request that returns at least one address costs a lookup. Empty result sets are free.\n\n## Reverse Geocoding\n\nReturn the addresses around a point with the `lon` and `lat` parameters. The search radius is 100m and the API sorts addresses by distance from the point.\n\n## Filters\n\nNarrow your results with filter parameters that correspond with an address attribute.\n\nFor instance, `postcode=sw1a2aa` restricts results to postcode `SW1A 2AA`.\n\nIf a filter term is invalid, e.g. `postcode=SW1A2AAA`, the API returns an empty result set and charges no lookup.\n\nYou can also scope using multiple terms for the same filter with a comma-separated list of terms. E.g. Restrict results to E1, E2 and E3 outward codes: `postcode_outward=e1,e2,e3`. Multiple terms are `OR`'ed, i.e. the matching result sets are combined.\n\nAll filters can accept multiple terms unless stated otherwise below.\n\nMultiple filters can also be combined. E.g. Restrict results to small user organisations in the N postcode area: `su_organisation_indicator=Y&postcode_area=n`. Multiple filters are `AND`'ed, i.e. each additional filter narrows the result set.\n\nA combined maximum of 8 terms is allowed across all filters.\n\n## Biases\n\nYou can boost address results that correspond with a given address attribute. All bias searches are prefixed with `bias_`.\n\nBiased searches, unlike filtered searches, still allow unmatched addresses to appear. They rank lower.\n\nFor instance, you can boost addresses with postcode areas `SW` and `SE` by appending `bias_postcode_area=SW,SE`.\n\nIf a bias term is invalid, e.g. `bias_postcode=SW1A2AAA`, no bias is applied.\n\nYou may scope using multiple terms for the same bias with a comma-separated list of terms. E.g. Prefer results in the `E1`, `E2` and `E3` outward codes: `bias_postcode_outward=e1,e2,e3`.\n\nAll biases can accept multiple terms unless stated otherwise below.\n\nA combined maximum of 5 terms is allowed across all biases.\n\n## Search by Postcode and Building Name or Number\n\nSearch by postcode and building attribute with the postcode filter and query argument. E.g. For \"SW1A 2AA Prime Minister\" `/v1/addresses?postcode=sw1a2aa&q=prime minister`.\n\nUsing a filter means a postcode mismatch returns no results and costs no lookup.\n\n### Search by UPRN\n\nSearch by UPRN using the `uprn` filter and excluding the query argument. E.g. `/v1/addresses?uprn=100`.\n",
         "operationId": "Addresses",
         "security": [
           {
@@ -1856,7 +1856,7 @@
           {
             "name": "query",
             "in": "query",
-            "description": "Specifies the place to query. Can be shortened to `q=`",
+            "description": "Specifies the place to query. `q` is accepted as an alias.",
             "style": "form",
             "explode": false,
             "schema": {
@@ -2288,7 +2288,7 @@
           {
             "name": "query",
             "in": "query",
-            "description": "Filter results by licensee name. Can be shortened to `q=`",
+            "description": "Filter results by licensee name. `q` is accepted as an alias.",
             "style": "form",
             "explode": false,
             "schema": {
@@ -3291,7 +3291,7 @@
           "Emails"
         ],
         "summary": "Email Validation",
-        "description": "Validates an email address and reports whether it is deliverable.\n\nRequires an API Key licensed for email validation. A query over 320 characters is rejected.\n\nA validated address decrements your lookup balance. An address the API cannot check returns `unknown` and costs no lookup. An address whose domain does not resolve, or publishes no MX records, returns `not_deliverable` and also costs no lookup. Only those two domain failures populate `suggestions`. Every other response returns an empty list.\n",
+        "description": "Validates an email address and reports whether it is deliverable.\n\nRequires an API Key licensed for email validation. A query over 320 characters is rejected.\n\nA validated address decrements your lookup balance. An address the API cannot check returns `unknown` and costs no lookup. An address whose domain does not resolve, or publishes no MX records, returns `not_deliverable` and also costs no lookup. Only those two domain failures populate `suggestions`. Every other response returns an empty list.\n\nUse `test@iddqd.org` to test your integration. It always returns the same `deliverable` response, costs no lookup and needs no email validation licence. The query is matched ignoring case and surrounding whitespace.\n",
         "operationId": "EmailValidation",
         "security": [
           {
@@ -3310,7 +3310,8 @@
             "explode": false,
             "style": "form",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "test@iddqd.org"
             },
             "allowReserved": true
           },
@@ -3334,7 +3335,7 @@
                         "deliverable": true,
                         "catchall": false,
                         "free": false,
-                        "role": true,
+                        "role": false,
                         "disposable": false,
                         "suggestions": []
                       },
@@ -3361,37 +3362,37 @@
           {
             "lang": "http",
             "label": "URL",
-            "source": "https://api.ideal-postcodes.co.uk/v1/emails?api_key=ak_test&query=foo@domain.com\n"
+            "source": "https://api.ideal-postcodes.co.uk/v1/emails?api_key=ak_test&query=test@iddqd.org\n"
           },
           {
             "lang": "cURL",
             "label": "curl",
-            "source": "curl -G 'https://api.ideal-postcodes.co.uk/v1/emails' \\\n  -d 'api_key=ak_test' \\\n  --data-urlencode 'query=foo@domain.com'\n"
+            "source": "curl -G 'https://api.ideal-postcodes.co.uk/v1/emails' \\\n  -d 'api_key=ak_test' \\\n  --data-urlencode 'query=test@iddqd.org'\n"
           },
           {
             "lang": "JavaScript",
             "label": "JavaScript",
-            "source": "import { createIdpcClient, emailValidation } from '@ideal-postcodes/sdk';\n\nconst client = createIdpcClient({ apiKey: 'ak_test' });\n\nconst { data } = await emailValidation({\n  client,\n  query: { query: 'foo@domain.com' },\n});\n"
+            "source": "import { createIdpcClient, emailValidation } from '@ideal-postcodes/sdk';\n\nconst client = createIdpcClient({ apiKey: 'ak_test' });\n\nconst { data } = await emailValidation({\n  client,\n  query: { query: 'test@iddqd.org' },\n});\n"
           },
           {
             "lang": "Python",
             "label": "Python",
-            "source": "# pip install ideal-postcodes\nfrom ideal_postcodes import IdealPostcodes\n\nwith IdealPostcodes(\"ak_test\") as client:\n    result = client.email_validation(query=\"foo@domain.com\")\n"
+            "source": "# pip install ideal-postcodes\nfrom ideal_postcodes import IdealPostcodes\n\nwith IdealPostcodes(\"ak_test\") as client:\n    result = client.email_validation(query=\"test@iddqd.org\")\n"
           },
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\")\nresult = client.email_validation(query: \"foo@domain.com\").result\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\")\nresult = client.email_validation(query: \"test@iddqd.org\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->emailValidation(['query' => 'foo@domain.com'])->result;\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->emailValidation(['query' => 'test@iddqd.org'])->result;\n"
           },
           {
             "lang": "Go",
             "label": "Go",
-            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.EmailValidation(context.Background(), \"foo@domain.com\", nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result.Variant())\n}\n"
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.EmailValidation(context.Background(), \"test@iddqd.org\", nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result.Variant())\n}\n"
           }
         ]
       }
@@ -3402,7 +3403,7 @@
           "Phone Numbers"
         ],
         "summary": "Phone Number Validation",
-        "description": "Validates a phone number and returns its country, its national and international formats, and the network it was originally assigned to.\n\nRequires an API Key licensed for phone validation.\n\nEvery query decrements your lookup balance, including a number that fails to parse and a number reported as invalid.\n",
+        "description": "Validates a phone number and returns its country, its national and international formats, and the network it was originally assigned to.\n\nRequires an API Key licensed for phone validation.\n\nEvery query other than the test numbers below decrements your lookup balance, including a number that fails to parse and a number reported as invalid.\n\nUse a test number to test your integration. Each always returns the same response, costs no lookup and needs no phone validation licence.\n\n| Test number | Response |\n| --- | --- |\n| `+447700900000` | A valid UK mobile number |\n| `+12025550100` | A valid US mobile number |\n\nAny format of a test number is accepted, such as `447700900000`, `00447700900000` or `+1 (202) 555-0100`. In a URL, encode the `+` as `%2B`.\n",
         "operationId": "PhoneNumberValidation",
         "security": [
           {
@@ -3421,7 +3422,8 @@
             "explode": false,
             "style": "form",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "+447700900000"
             },
             "allowReserved": true
           },
@@ -3456,22 +3458,22 @@
                     "value": {
                       "result": {
                         "valid": true,
-                        "national_format": "020 7112 8019",
-                        "international_format": "+44 20 7112 8019",
+                        "national_format": "07700 900000",
+                        "international_format": "+44 7700 900000",
                         "iso_country": "GBR",
                         "iso_country_2": "GB",
                         "country": "United Kingdom",
                         "current_carrier": {
                           "network_code": null,
-                          "name": "Invomo Ltd",
-                          "country": "GB",
-                          "network_type": "landline"
+                          "name": null,
+                          "country": null,
+                          "network_type": null
                         },
                         "original_carrier": {
                           "network_code": null,
-                          "name": "Invomo Ltd",
+                          "name": "Test Network",
                           "country": "GB",
-                          "network_type": "landline"
+                          "network_type": "mobile"
                         }
                       },
                       "code": 2000,
@@ -3497,37 +3499,37 @@
           {
             "lang": "http",
             "label": "URL",
-            "source": "https://api.ideal-postcodes.co.uk/v1/phone_numbers?api_key=ak_test&query=02071128019\n"
+            "source": "https://api.ideal-postcodes.co.uk/v1/phone_numbers?api_key=ak_test&query=%2B447700900000\n"
           },
           {
             "lang": "cURL",
             "label": "curl",
-            "source": "curl -G 'https://api.ideal-postcodes.co.uk/v1/phone_numbers' \\\n  -d 'api_key=ak_test' \\\n  -d 'query=02071128019'\n"
+            "source": "curl -G 'https://api.ideal-postcodes.co.uk/v1/phone_numbers' \\\n  -d 'api_key=ak_test' \\\n  -d 'query=%2B447700900000'\n"
           },
           {
             "lang": "JavaScript",
             "label": "JavaScript",
-            "source": "import { createIdpcClient, phoneNumberValidation } from '@ideal-postcodes/sdk';\n\nconst client = createIdpcClient({ apiKey: 'ak_test' });\n\nconst { data } = await phoneNumberValidation({\n  client,\n  query: { query: '02071128019' },\n});\n"
+            "source": "import { createIdpcClient, phoneNumberValidation } from '@ideal-postcodes/sdk';\n\nconst client = createIdpcClient({ apiKey: 'ak_test' });\n\nconst { data } = await phoneNumberValidation({\n  client,\n  query: { query: '+447700900000' },\n});\n"
           },
           {
             "lang": "Python",
             "label": "Python",
-            "source": "# pip install ideal-postcodes\nfrom ideal_postcodes import IdealPostcodes\n\nwith IdealPostcodes(\"ak_test\") as client:\n    result = client.phone_number_validation(query=\"02071128019\")\n"
+            "source": "# pip install ideal-postcodes\nfrom ideal_postcodes import IdealPostcodes\n\nwith IdealPostcodes(\"ak_test\") as client:\n    result = client.phone_number_validation(query=\"+447700900000\")\n"
           },
           {
             "lang": "Ruby",
             "label": "Ruby",
-            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\")\nresult = client.phone_number_validation(query: \"02071128019\").result\n"
+            "source": "# gem install ideal_postcodes\nrequire \"ideal_postcodes\"\n\nclient = IdealPostcodes::Client.new(api_key: \"ak_test\")\nresult = client.phone_number_validation(query: \"+447700900000\").result\n"
           },
           {
             "lang": "PHP",
             "label": "PHP",
-            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->phoneNumberValidation(['query' => '02071128019'])->result;\n"
+            "source": "<?php\n// composer require ideal-postcodes/sdk\nuse IdealPostcodes\\IdealPostcodes;\n\n$client = IdealPostcodes::client('ak_test');\n$result = $client->phoneNumberValidation(['query' => '+447700900000'])->result;\n"
           },
           {
             "lang": "Go",
             "label": "Go",
-            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.PhoneNumberValidation(context.Background(), \"02071128019\", nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result.Variant())\n}\n"
+            "source": "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.PhoneNumberValidation(context.Background(), \"+447700900000\", nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result.Variant())\n}\n"
           }
         ]
       }
@@ -3939,7 +3941,7 @@
         "style": "form",
         "explode": false,
         "required": false,
-        "description": "**Remove Organisation**\n\nRemoves organisation and department names from the address lines (`line_1`, `line_2`, ...). Remaining lines move up. Useful when delivering to people rather than businesses.\n\nSet `remove_organisation=true` to enable.\n\n`organisation_name`, `department_name` and the `native` record are unchanged. If removing the organisation and department would leave no address lines (e.g. `Asda PLC, London, SW1A 1AA`), they are kept and the lines are returned unchanged. Building and farm names (e.g. `hofname`, `adressetilleggsnavn`, `bdg_name`) are not removed.\n",
+        "description": "**Remove Organisation**\n\nRemoves organisation and department names from the address lines (`line_1`, `line_2`, ...). Remaining lines move up. Useful when delivering to people rather than businesses.\n\nSet to `true` to enable.\n\n`organisation_name`, `department_name` and the `native` record are unchanged. If removing the organisation and department would leave no address lines (e.g. `Asda PLC, London, SW1A 1AA`), they are kept and the lines are returned unchanged. Building and farm names (e.g. `hofname`, `adressetilleggsnavn`, `bdg_name`) are not removed.\n",
         "schema": {
           "type": "string",
           "enum": [
@@ -4065,7 +4067,7 @@
         "style": "form",
         "explode": false,
         "required": false,
-        "description": "**Bias by Geolocation of IP**\n\nBiases search based on approximate geolocation of IP address.\n\nSet `bias_ip=true` to enable.\n",
+        "description": "**Bias by Geolocation of IP**\n\nBiases search based on approximate geolocation of IP address.\n\nSet to `true` to enable.\n",
         "schema": {
           "type": "string",
           "enum": [
@@ -4264,7 +4266,7 @@
         "schema": {
           "type": "string"
         },
-        "description": "**Filter by postal code**\n\nRestrict results to addresses with a matching full postal code. Case, spaces and hyphens are ignored. For US addresses the full postal code is the nine digit ZIP+4 (`941021234`); filter on `postal_code_3` for a five digit ZIP. For UK addresses use `postcode`.\n",
+        "description": "**Filter by postal code**\n\nRestrict results to addresses with a matching full postal code. Case, spaces and hyphens are ignored. For US addresses the full postal code is the nine digit ZIP+4 (`941021234`); filter on `postal_code_3` for a five digit ZIP.\n",
         "example": "94102-1234"
       },
       "PostalCode2Param": {
@@ -4297,7 +4299,7 @@
         "schema": {
           "type": "string"
         },
-        "description": "**Filter by city**\n\nRestrict results to addresses in the named city, town or locality. Case, spaces and accents are ignored, so `San Francisco` and `sanfrancisco` match the same addresses. For UK addresses use `post_town`.\n",
+        "description": "**Filter by city**\n\nRestrict results to addresses in the named city, town or locality. Case, spaces and accents are ignored, so `San Francisco` and `sanfrancisco` match the same addresses.\n",
         "example": "San Francisco"
       },
       "StateParam": {
@@ -4462,7 +4464,7 @@
         "in": "query",
         "style": "form",
         "explode": false,
-        "description": "**Bias by Country**\nBias by country ISO code. Uses 3 letter country code (ISO 3166-1) standard.\nBias by multiple countries with a comma separated list. E.g. `GBR,IRL`",
+        "description": "**Bias by country ISO code**\nBoost addresses in the given country, as a 3 letter ISO 3166-1 code.\nBias by multiple countries with a comma-separated list, e.g. `GBR,IRL`.",
         "example": "GBR",
         "schema": {
           "type": "string"
@@ -15577,7 +15579,7 @@
           },
           "fit": {
             "type": "number",
-            "description": "A score represented as a number between 1 and 0. Fit compares the address elements present in your query against the matching address elements. It does not incorporate elements you have not presented in the score. A partial address (e.g. 12 Pye Green Road) will have a fit of 1 even though it is missing post town and postcode. Its confidence score will be less than 1, however, because it is missing some crucial elements.\n",
+            "description": "A score represented as a number between 1 and 0. Fit compares the address elements present in your query against the matching address elements. It does not incorporate elements you have not presented in the score. Fit and `confidence` are usually equal. Base decisions on `confidence`.\n",
             "maximum": 1,
             "minimum": 0
           },
@@ -17025,7 +17027,8 @@
               "mobile_or_landline",
               "shared_cost",
               "uan",
-              "voicemail"
+              "voicemail",
+              null
             ]
           }
         }
@@ -17053,12 +17056,12 @@
           "national_format": {
             "description": "Phone number formatted to local standard",
             "type": "string",
-            "example": "020 7112 8019"
+            "example": "07700 900000"
           },
           "international_format": {
             "description": "Phone number formatted to international standard",
             "type": "string",
-            "example": "442071128019"
+            "example": "+44 7700 900000"
           },
           "iso_country": {
             "description": "Country code in 3 letter ISO format",
