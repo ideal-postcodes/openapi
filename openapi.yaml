@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  version: 5.3.0
+  version: 5.4.0
   license:
     name: Copyright (C) IDDQD Limited - All Rights Reserved
     url: https://terms.ideal-postcodes.co.uk
@@ -90,7 +90,7 @@ info:
 
     ## Metadata
 
-    You can annotate requests that affect your balance with arbitrary metadata. We store it with your lookup history, and you can query it later via the API or the dashboard. We call the ability to label your requests [tagging](https://docs.ideal-postcodes.co.uk/docs/guides/tags).
+    You can annotate requests that affect your balance with arbitrary metadata. We store it with your lookup history, and you can query it later via the API or the dashboard. We call the ability to label your requests [tagging](https://docs.ideal-postcodes.co.uk/docs/guides/tag-and-track).
 
     ## Response Codes
 
@@ -244,6 +244,12 @@ tags:
       Standard Canadian Address format from the National Address Register.
 
       <SchemaDefinition schemaRef="#/components/schemas/CannarAddress" />
+  - name: serp_address
+    x-displayName: CA Canada Post Validated
+    description: |
+      Canadian address validated against Canada Post address data, in upper case. `codes` lists what validation changed.
+
+      <SchemaDefinition schemaRef="#/components/schemas/SerpAddress" />
   - name: sdfi_address
     x-displayName: DK SDFI
     description: |
@@ -319,7 +325,7 @@ paths:
 
         An unfound postcode costs no lookup. A postcode that returns addresses costs one.
 
-        ## Postcode Not Found
+        ## Postcode not found
 
         Invalid postcodes do not affect your lookup balance. The API returns a `404` response with this body:
 
@@ -347,7 +353,7 @@ paths:
 
         With Multiple Residence on your key, each household in a shared building is its own row after the building's PAF row. The rows share the building's `udprn` and usually its `uprn`, and differ by `umprn`. Key each row on `umprn` where it is set, not `udprn`.
 
-        ## Welsh Addresses
+        ## Welsh addresses
 
         With PAF Welsh on your key, a premise in Wales that has a Welsh address appears twice: once in English and once in Welsh (e.g. post town `Newport` and `Casnewydd`). The two rows share `udprn` and `uprn`. `language` tells them apart (`en` or `cy`). Keep one row per `udprn` and `language` pair, or filter on the language you need.
       security:
@@ -487,6 +493,41 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.Postcodes(context.Background(), \"SW1A2AA\", nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test");
+
+            var response = await client.PostcodesAsync("SW1A2AA");
+
+            foreach (var address in response.Result)
+            {
+                Console.WriteLine($"{address.Line1}, {address.PostTown}, {address.Postcode}");
+            }
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::requests::Postcodes;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::new("ak_test");
+                let response = client.postcodes(Postcodes::new("SW1A2AA")).await?;
+                for address in response.result.unwrap_or_default() {
+                    println!(
+                        "{}, {}, {}",
+                        address.line_1.unwrap_or_default(),
+                        address.post_town.unwrap_or_default(),
+                        address.postcode.unwrap_or_default()
+                    );
+                }
+                Ok(())
+            }
   /udprn/{udprn}:
     get:
       tags:
@@ -498,7 +539,7 @@ paths:
 
         Storing the UDPRN lets you retrieve the most recent information for an address, and test whether an address has been deleted.
 
-        UDPRNs are an eight-digit unique numeric code (e.g. `25962203`) for any premise on the Postcode Address File, Royal Mail's database of UK addresses. The API searches PAF first, then Not Yet Built if your key is licensed for it. A UDPRN on neither dataset returns `404`.
+        UDPRNs are eight-digit unique numeric codes (e.g. `25962203`) for premises on the Postcode Address File, Royal Mail's database of UK addresses. The API searches PAF first, then Not Yet Built if your key is licensed for it. A UDPRN on neither dataset returns `404`.
 
         Each address returned costs a lookup.
 
@@ -667,6 +708,32 @@ paths:
         - lang: Go
           label: Go
           source: "package main\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"log\"\n\t\"net/http\"\n)\n\nfunc main() {\n\tres, err := http.Get(\"https://api.ideal-postcodes.co.uk/v1/udprn/0?api_key=ak_test\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tdefer res.Body.Close()\n\n\tvar body map[string]any\n\tif err := json.NewDecoder(res.Body).Decode(&body); err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", body[\"result\"])\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            using System.Text.Json;
+
+            using var http = new HttpClient();
+
+            var json = await http.GetStringAsync("https://api.ideal-postcodes.co.uk/v1/udprn/0?api_key=ak_test");
+            using var body = JsonDocument.Parse(json);
+
+            Console.WriteLine(body.RootElement.GetProperty("result"));
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add reqwest serde_json tokio --features reqwest/json,tokio/full
+            use serde_json::Value;
+
+            #[tokio::main]
+            async fn main() -> Result<(), Box<dyn std::error::Error>> {
+                let body: Value = reqwest::get("https://api.ideal-postcodes.co.uk/v1/udprn/0?api_key=ak_test")
+                    .await?
+                    .json()
+                    .await?;
+                println!("{}", body["result"]);
+                Ok(())
+            }
   /umprn/{umprn}:
     get:
       tags:
@@ -676,7 +743,7 @@ paths:
       description: |
         Returns the address for a multiple occupancy household, identified by its UMPRN (Multiple Residence Unique ID).
 
-        UMPRNs are a unique numeric code for any Multiple Residence household on the optional Multiple Residence dataset. Your key needs that dataset enabled. Without it, and for any UMPRN we cannot find, the API returns `404`.
+        UMPRNs are unique numeric codes for Multiple Residence households on the optional Multiple Residence dataset. Your key needs that dataset enabled. Without it, and for any UMPRN we cannot find, the API returns `404`.
 
         ## Pricing
 
@@ -847,6 +914,32 @@ paths:
         - lang: Go
           label: Go
           source: "package main\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"log\"\n\t\"net/http\"\n)\n\nfunc main() {\n\tres, err := http.Get(\"https://api.ideal-postcodes.co.uk/v1/umprn/0?api_key=ak_test\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tdefer res.Body.Close()\n\n\tvar body map[string]any\n\tif err := json.NewDecoder(res.Body).Decode(&body); err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", body[\"result\"])\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            using System.Text.Json;
+
+            using var http = new HttpClient();
+
+            var json = await http.GetStringAsync("https://api.ideal-postcodes.co.uk/v1/umprn/0?api_key=ak_test");
+            using var body = JsonDocument.Parse(json);
+
+            Console.WriteLine(body.RootElement.GetProperty("result"));
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add reqwest serde_json tokio --features reqwest/json,tokio/full
+            use serde_json::Value;
+
+            #[tokio::main]
+            async fn main() -> Result<(), Box<dyn std::error::Error>> {
+                let body: Value = reqwest::get("https://api.ideal-postcodes.co.uk/v1/umprn/0?api_key=ak_test")
+                    .await?
+                    .json()
+                    .await?;
+                println!("{}", body["result"]);
+                Ok(())
+            }
   /keys/{key}:
     get:
       tags:
@@ -854,9 +947,9 @@ paths:
       summary: Availability
       operationId: KeyAvailability
       description: |
-        Returns public information on an API Key: whether it can be used right now (`available`), the search contexts the key is licensed for (`contexts`) and the context that best matches the caller's IP address (`context`).
+        Returns whether an API key can be used now, the search contexts it is licensed for and the context that best matches the caller's IP address. The response reports these as `available`, `contexts` and `context`.
 
-        The endpoint accepts API Keys (beginning `ak_`) and sub-licensed keys (beginning `sl_`), and needs no Management Key.
+        The endpoint accepts API keys (beginning `ak_`) and sub-licensed keys (beginning `sl_`), and needs no Management Key.
 
         A key that exists but cannot be used, because it has no lookups left or has breached a limit, returns `200` with `"available": false`. An unknown or malformed key returns an error.
 
@@ -930,6 +1023,36 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.KeyAvailability(context.Background(), \"ak_test\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test");
+
+            var response = await client.KeyAvailabilityAsync("ak_test");
+
+            Console.WriteLine($"Available: {response.Result.Available}");
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::requests::KeyAvailability;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::new("ak_test");
+                let request = KeyAvailability::new("ak_test");
+                let key = client
+                    .key_availability(request)
+                    .await?
+                    .result
+                    .unwrap_or_default();
+                println!("Available: {}", key.available.unwrap_or_default());
+                Ok(())
+            }
   /keys/{key}/details:
     get:
       tags:
@@ -1011,6 +1134,40 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.KeyDetails(context.Background(), \"ak_test\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test", "uk_secret");
+
+            var response = await client.KeyDetailsAsync("ak_test");
+
+            Console.WriteLine($"{response.Result.Name}: {response.Result.LookupsRemaining} lookups remaining");
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::requests::KeyDetails;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::builder().management_key("uk_secret").build()?;
+                let request = KeyDetails::new("ak_test");
+                let key = client
+                    .key_details(request)
+                    .await?
+                    .result
+                    .unwrap_or_default();
+                println!(
+                    "{}: {} lookups remaining",
+                    key.name.unwrap_or_default(),
+                    key.lookups_remaining.unwrap_or_default()
+                );
+                Ok(())
+            }
     put:
       tags:
         - Keys
@@ -1124,7 +1281,47 @@ paths:
             ])->result;
         - lang: Go
           label: Go
-          source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.UpdateKeyDetails(context.Background(), \"ak_test\", idealpostcodes.UpdateKeyDetailsBody{\n\t\tName:          new(\"My Updated Key\"),\n\t\tDailyLimit:    map[string]any{\"limit\": 1000},\n\t\tNotifications: map[string]any{\"enabled\": true},\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+          source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.UpdateKeyDetails(context.Background(), \"ak_test\", idealpostcodes.UpdateKeyDetailsBody{\n\t\tName:          new(\"My Updated Key\"),\n\t\tDailyLimit:    &idealpostcodes.UpdateKeyDetailsDailyLimit{Limit: idealpostcodes.Value(1000)},\n\t\tNotifications: &idealpostcodes.UpdateKeyDetailsNotifications{Enabled: new(true)},\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test", "uk_secret");
+
+            var response = await client.UpdateKeyDetailsAsync("ak_test", new UpdateKeyDetailsBody
+            {
+                Name = "My Updated Key",
+                DailyLimit = new UpdateKeyDetailsDailyLimit { Limit = 1000 },
+                Notifications = new UpdateKeyDetailsNotifications { Enabled = true },
+            });
+
+            Console.WriteLine(response.Result.Name);
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::requests::{
+                UpdateKeyDetails, UpdateKeyDetailsDailyLimit, UpdateKeyDetailsNotifications,
+            };
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::builder().management_key("uk_secret").build()?;
+                let request = UpdateKeyDetails::new("ak_test")
+                    .name("My Updated Key")
+                    .daily_limit(UpdateKeyDetailsDailyLimit::new().limit(Some(1000)))
+                    .notifications(UpdateKeyDetailsNotifications::new().enabled(true));
+                let key = client
+                    .update_key_details(request)
+                    .await?
+                    .result
+                    .unwrap_or_default();
+                println!("{}", key.name.unwrap_or_default());
+                Ok(())
+            }
   /keys/{key}/usage:
     get:
       tags:
@@ -1144,7 +1341,7 @@ paths:
         - $ref: '#/components/parameters/UserTokenParam'
         - $ref: '#/components/parameters/StartParam'
         - $ref: '#/components/parameters/EndParam'
-        - $ref: '#/components/parameters/TagsParam'
+        - $ref: '#/components/parameters/UsageTagsParam'
         - $ref: '#/components/parameters/LicenseeParam'
       responses:
         '200':
@@ -1208,6 +1405,41 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.KeyUsage(context.Background(), \"ak_test\", nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test", "uk_secret");
+
+            var response = await client.KeyUsageAsync("ak_test");
+
+            foreach (var day in response.Result.DailyCount)
+            {
+                Console.WriteLine($"{day.Date}: {day.Count}");
+            }
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::requests::KeyUsage;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::builder().management_key("uk_secret").build()?;
+                let request = KeyUsage::new("ak_test");
+                let usage = client.key_usage(request).await?.result.unwrap_or_default();
+                for day in usage.daily_count.unwrap_or_default() {
+                    println!(
+                        "{}: {}",
+                        day.date.unwrap_or_default(),
+                        day.count.unwrap_or_default()
+                    );
+                }
+                Ok(())
+            }
   /keys/{key}/lookups:
     get:
       tags:
@@ -1223,7 +1455,7 @@ paths:
 
         The `Content-Type` returned is CSV (text/csv). For a non-200 response it reverts to JSON, with the error code and message in the body.
 
-        ## CSV Format
+        ## CSV format
 
         The CSV has no header row. Columns, in order:
 
@@ -1239,7 +1471,7 @@ paths:
 
         The source IP column carries the address forwarded in the `IDPC-Source-IP` header. It is only recorded for keys with IP address forwarding enabled, and only when the header holds a valid IP address. It is empty otherwise.
 
-        ## Data Redaction
+        ## Data redaction
 
         We redact Personally Identifiable Information (PII) in your usage log (including IP, source IP, search term and URL data) weekly.
 
@@ -1322,29 +1554,91 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tlogs, err := client.KeyLogs(context.Background(), \"ak_test\", nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Print(logs)\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test", "uk_secret");
+
+            var logs = await client.KeyLogsAsync("ak_test");
+
+            Console.Write(logs);
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::requests::KeyLogs;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::builder().management_key("uk_secret").build()?;
+                let csv = client.key_logs(KeyLogs::new("ak_test")).await?;
+                print!("{csv}");
+                Ok(())
+            }
   /cleanse/addresses:
     post:
       tags:
         - UK
       summary: Cleanse Address
       description: |
-        Returns the closest matching address for a freeform address input, with Match Level indicators describing how closely each element of the suggested address matches the input. The more impaired the input address, the harder it is to cleanse.
+        Returns the closest match for a freeform address, with match levels for each element. The more impaired the input, the harder it is to cleanse.
 
-        A cleanse that returns a match costs a lookup. A no-match response is free.
+        ## Match or no match
+
+        Cleanse returns the nearest address whenever its search finds any candidate at all. Weak or nonsense input therefore usually comes back as an address in `match` with a low `confidence` and `fit` and its match levels at `MISSING`, not as a no-match. Decide whether a result is usable from its scores, not from its shape.
+
+        A no-match has `match` set to null, `count`, `fit` and `confidence` at 0 and every match level at `NO_MATCH`. It is returned only when the input is too short to search or the search finds no candidate.
+
+        ## Cost
+
+        A response with an address in `match` costs a lookup, whatever its `confidence`. A no-match is free.
 
         ## Countries
 
         Cleanse defaults to the UK. Pass `context` with an ISO 3166-1 alpha-3 country code to cleanse an address elsewhere, e.g. `context=USA` or `context=FRA`. The address datasets your key is licensed for decide which countries it can cleanse.
 
+        In Canada (`context=CAN`), cleanse is SERP certified under Canada Post's Software Evaluation and Recognition Program: a key with `serp` enabled cleanses against Canada Post address data, and `match.native` carries the validation record. Without it, Canada cleanses against the National Address Register (NAR).
+
         The response shape is the same for every country: a standardised address in `match`, the raw source record in `match.native` and the same confidence, fit and Match Level indicators. The Match Levels and confidence score are at their most discriminating for the UK, where cleanse runs against purpose-built indexes; elsewhere they are computed from the country's address dataset.
 
-        ## Confidence Score
+        ## Confidence score
 
-        Each incorrect, missing or misspelt element subtracts from the overall confidence score.
+        Two scores, each from 0 to 1, describe a match from opposite sides:
 
-        ### Deciding on an Acceptable Confidence Score Threshold
+        - `confidence` is the share of the matched address that your input confirms. Each incorrect, missing or misspelt element lowers it, so an input without a postcode or post town scores lower even when the address is right. It is also lowered when another address matches the input nearly as well.
+        - `fit` is the share of your input found in the matched address. Words the address does not explain lower it, so a wrong address scores a low fit.
 
-        Inputs differ widely between address cleanse projects. Within a project, though, they tend to repeat the same errors. Some datasets are keyed in by hand and prone to typos. Others have a persistently missing datapoint such as organisation name or postcode. There is no absolute Confidence Score threshold. Set the acceptable score project by project, based on the systematic errors in the data and your business goals.
+        `count` is the number of candidate addresses the search considered, up to 10.
+
+        Each element of the matched address also gets a Match Level:
+
+        | Level | Meaning |
+        | --- | --- |
+        | `FULL` | The element appears in the input in full |
+        | `PARTIAL` | The element appears in the input with small differences, such as an abbreviation or a typo |
+        | `INCORRECT` | Only a trace of the element appears in the input. Words that happen to share a few letters with the element can produce this, even when the input has no such element |
+        | `MISSING` | The element does not appear in the input |
+        | `NA` | The matched address has no such element, such as an organisation on a residential address |
+        | `NO_MATCH` | Returned only on a no-match |
+
+        Typical UK results:
+
+        | Input | `confidence` | `fit` |
+        | --- | --- | --- |
+        | Full address with postcode (`9 Malyons Road, Hextable, BR8 7RE`) | 0.82 | 1 |
+        | Correct address without postcode or post town (`9 malyons rd hextable`) | 0.49 | 0.89 |
+        | Address that does not exist (`Flat 2, 1 Nowhere Lane, Atlantis AT1 1AA`) | 0.24 | 0.47 |
+        | Nonsense (`asdf qwerty`) | 0 | 0 |
+
+        ### Choosing a confidence score threshold
+
+        Confidence alone does not separate a wrong address from a correct one given with little detail: both can score around 0.2 to 0.3. Read `fit` alongside it. A reasonable starting rule is to accept a match when `fit` is at least 0.8 and `confidence` is at least 0.2, then tune both against your own data.
+
+        Inputs differ widely between address cleanse projects. Within a project, though, they tend to repeat the same errors. Some datasets are keyed in by hand and prone to typos. Others have a persistently missing data point such as organisation name or postcode. There is no absolute threshold. Set it project by project, based on the systematic errors in the data and your business goals.
 
         To set a threshold, load a subset of the dataset into a spreadsheet application like Excel and sort on the score. Scrolling from top to bottom shows matches from best to worst. As you reach the lower quality searches you can judge roughly:
 
@@ -1379,19 +1673,19 @@ paths:
                   type: string
                   description: |
                     Freeform address input to cleanse
-                  example: 10 Downing Street, London, SW2A 2BN
+                  example: 9 Malyons Road, Hextable, BR8 7RE
                 postcode:
                   type: string
                   description: |
                     Optionally specify the postal code for the address.
-                  example: SW1A 2BN
+                  example: BR8 7RE
                 post_town:
                   type: string
                   description: |
                     Optionally specify the city or town of the address.
 
                     This should be the "post town" of the address.
-                  example: London
+                  example: Swanley
                 county:
                   type: string
                   description: |
@@ -1406,6 +1700,98 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CleanseResponse'
+              examples:
+                Match:
+                  value:
+                    result:
+                      query: 9 Malyons Road, Hextable, BR8 7RE
+                      count: 1
+                      fit: 1
+                      confidence: 0.81818182
+                      organisation_match: NA
+                      premise_match: FULL
+                      postcode_match: FULL
+                      thoroughfare_match: FULL
+                      locality_match: FULL
+                      post_town_match: MISSING
+                      match:
+                        postcode: BR8 7RE
+                        postcode_inward: 7RE
+                        postcode_outward: BR8
+                        post_town: Swanley
+                        dependant_locality: Hextable
+                        double_dependant_locality: ''
+                        thoroughfare: Malyons Road
+                        dependant_thoroughfare: ''
+                        building_number: '9'
+                        building_name: ''
+                        sub_building_name: ''
+                        po_box: ''
+                        department_name: ''
+                        organisation_name: ''
+                        udprn: 2670849
+                        postcode_type: S
+                        su_organisation_indicator: ''
+                        delivery_point_suffix: 2U
+                        line_1: 9 Malyons Road
+                        line_2: Hextable
+                        line_3: ''
+                        premise: '9'
+                        longitude: 0.1788442
+                        latitude: 51.4110222
+                        eastings: 551625
+                        northings: 170252
+                        country: England
+                        traditional_county: Kent
+                        administrative_county: Kent
+                        postal_county: Kent
+                        county: Kent
+                        district: Sevenoaks
+                        ward: Hextable
+                        uprn: '50002012147'
+                        id: paf_2670849
+                        country_iso: GBR
+                        country_iso_2: GB
+                        county_code: ''
+                        language: en
+                        umprn: ''
+                        dataset: paf
+                        native:
+                          postcode: BR8 7RE
+                          post_town: Swanley
+                          dependant_locality: Hextable
+                          double_dependant_locality: ''
+                          thoroughfare: Malyons Road
+                          dependant_thoroughfare: ''
+                          building_number: '9'
+                          building_name: ''
+                          sub_building_name: ''
+                          department_name: ''
+                          organisation_name: ''
+                          udprn: 2670849
+                          postcode_type: S
+                          su_organisation_indicator: ''
+                          delivery_point_suffix: 2U
+                          dataset: paf
+                          po_box: ''
+                    code: 2000
+                    message: Success
+                No match:
+                  value:
+                    result:
+                      query: ''
+                      count: 0
+                      fit: 0
+                      match: null
+                      confidence: 0
+                      organisation_match: NO_MATCH
+                      premise_match: NO_MATCH
+                      postcode_match: NO_MATCH
+                      thoroughfare_match: NO_MATCH
+                      locality_match: NO_MATCH
+                      post_town_match: NO_MATCH
+                    code: 2000
+                    message: Success
         default:
           description: Error
           content:
@@ -1465,6 +1851,51 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.AddressCleanse(context.Background(), idealpostcodes.AddressCleanseBody{\n\t\tQuery: \"10 downing street sw1a\",\n\t}, nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result.Variant())\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test");
+
+            var response = await client.AddressCleanseAsync(new AddressCleanseBody("10 downing street sw1a"));
+
+            if (response.Result is GbrCleanseMatch result)
+            {
+                Console.WriteLine($"{result.Match.Line1}, {result.Match.Postcode} ({result.Confidence})");
+            }
+            else
+            {
+                Console.WriteLine("No match");
+            }
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::models::CleanseResponseResult;
+            use ideal_postcodes::requests::AddressCleanse;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::new("ak_test");
+                let request = AddressCleanse::new("10 downing street sw1a");
+                let response = client.address_cleanse(request).await?;
+                match response.result {
+                    Some(CleanseResponseResult::GbrCleanseMatch(result)) => {
+                        let address = result.r#match.unwrap_or_default();
+                        println!(
+                            "{}, {} ({})",
+                            address.line_1.unwrap_or_default(),
+                            address.postcode.unwrap_or_default(),
+                            result.confidence.unwrap_or_default()
+                        );
+                    }
+                    _ => println!("No match"),
+                }
+                Ok(())
+            }
   /autocomplete/addresses:
     get:
       tags:
@@ -1473,18 +1904,14 @@ paths:
       description: |
         Returns address suggestions for a partial address, ordered by relevance. Use it to power real-time address autofill.
 
-        Consider our address autocomplete JavaScript libraries, which add address lookup to a form without calling this API directly.
+        To add address autocomplete to a form without calling this API directly, use [Address Finder](https://docs.ideal-postcodes.co.uk/docs/address-finder).
 
-        ## API Usage
+        ## API usage
 
-        Implementing our Address Autocomplete API involves:
+        Address autocomplete takes two requests:
 
-        1. Fetch address suggestions with `/autocomplete/addresses`
-        2. Acquire the complete address using the ID from the suggestion
-
-        Step 2 decrements your lookup balance.
-
-        Step 1 does not draw on your balance, but it is meant to be followed by Step 2. We rate limit and then suspend integrations that repeatedly fetch suggestions without resolving any.
+        1. Fetch address suggestions as the user types, with this request
+        2. Pass the `id` of the suggestion the user picks to Resolve Address for the complete address
 
         ## Context
 
@@ -1492,17 +1919,17 @@ paths:
 
         Querying a full postcode within a supported context returns the entire address list for that postcode.
 
-        ## Query Filters
+        ## Query filters
 
-        Refine results with filter parameters, e.g. `postcode=sw1a2aa` restricts results to postcode `SW1A 2AA`.
+        Refine results with filter parameters. For example, a `postcode` filter of `sw1a2aa` restricts results to postcode `SW1A 2AA`.
 
-        UK filter values ignore case. Postcode and post town filters also ignore spaces, so `postcode=sw1a2aa` and `postcode=SW1A 2AA` are the same filter. Stripping spaces can change the meaning of a partial value: `postcode_outward=TA1 2` is read as `TA12`, a different district. Send whole outward codes, sectors and postcodes.
+        UK filter values ignore case. Postcode and post town filters also ignore spaces, so `postcode` values `sw1a2aa` and `SW1A 2AA` are the same filter. Stripping spaces can change the meaning of a partial value: a `postcode_outward` of `TA1 2` is read as `TA12`, a different district. Send whole outward codes, sectors and postcodes.
 
         For UK addresses, filter by town with `post_town` and by postcode with `postcode`, rather than `city` and `postal_code`.
 
-        To apply multiple filter terms, use a comma-separated list, e.g. `postcode_outward=e1,e2,e3` combines result sets for E1, E2 and E3. Unless otherwise specified, all filters support multiple terms.
+        To apply multiple terms to one filter, pass a comma-separated list. For example, a `postcode_outward` of `e1,e2,e3` combines the result sets for E1, E2 and E3. Unless otherwise specified, all filters support multiple terms.
 
-        Filters combine with `AND` logic, for instance `su_organisation_indicator=Y&postcode_area=n`. The maximum is **8** filter terms.
+        Different filters combine with `AND` logic: `su_organisation_indicator` set to `Y` with `postcode_area` set to `n` returns small user organisations in the N postcode area only. The maximum is **8** filter terms.
 
         The API does not check filter names or values:
 
@@ -1511,11 +1938,19 @@ paths:
 
         Neither returns an error or affects your lookup balance. Check parameter names against this reference, and treat an empty `hits` list after filtering as a possible bad value, not proof that no address exists.
 
-        ## Address Bias
+        ## Address bias
 
-        Preface bias searches with `bias_` to boost certain address results. Unlike filters, biasing allows unmatched addresses to appear with lower priority.
+        Bias parameters carry the `bias_` prefix and favour addresses rather than restricting the set. For example, set `bias_postcode_area` to `SW,SE` to favour addresses in the `SW` and `SE` postcode areas.
 
-        For example, use `bias_postcode_area=SW,SE` to favour addresses in the `SW` and `SE` postcode areas. An unrecognised bias name or a value that matches nothing has no effect and returns no error, so a misspelt bias looks like a bias that did nothing.
+        A bias adds a fixed amount to the relevance of each matching address:
+
+        - It reorders addresses that match the query about equally well. For `downing street`, a `bias_post_town` of `Preston` brings the Preston addresses to the top
+        - It does not lift an address above others that match the query more closely. For `10 downing street`, a `bias_post_town` of `London` still ranks the London address, which also carries an organisation name, below closer matches in other towns
+        - It never adds an address that does not match the query
+
+        When results must come from an area, use a filter such as `post_town` or `postcode_area` instead.
+
+        An unrecognised bias name or a value that matches nothing has no effect and returns no error, so a misspelt bias looks like a bias that did nothing.
 
         For UK addresses, bias by town with `bias_post_town`. `bias_city` applies to other countries only.
 
@@ -1525,17 +1960,21 @@ paths:
 
         `limit` defaults to 10 and is capped at 100. A query that is a full UK postcode returns every address at that postcode, up to 100, whatever `limit` says.
 
-        Hits are ordered by relevance but carry no score, and the API returns its closest matches even for an unlikely query. A hit is a candidate, not a confirmed match. To check whether an address exists, send it to `POST /cleanse/addresses`, which returns a match with a confidence score or no match.
+        Hits are ordered by relevance but carry no score, and the API returns its closest matches even for an unlikely query. A hit is a candidate, not a confirmed match. To check whether an address exists, send it to Cleanse Address, which returns a match with a confidence score or no match.
 
-        ## Suggestion Format
+        Hits that match the query about equally well have no fixed order. Identical requests may return them in a different order, and a smaller `limit` is not the start of a larger one: for `10 downing street`, the top hit at a `limit` of 5 is missing at a `limit` of 3. Request the number of suggestions you show, and do not rely on position among close matches.
+
+        ## Suggestion format
 
         The suggestion format is subject to change. We recommend using the suggestion as-is to avoid integration issues.
 
-        ## Rate Limiting and Cost
+        ## Rate limiting and cost
 
         The default rate limit is 3,000 requests per 5 minutes, counted per key and IP address. The `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` headers report where you stand.
 
-        Autocomplete API usage does not impact your balance, but resolving a suggestion to a full address requires a paid request. Autocomplete requests without subsequent paid requests may lead to rate limiting or suspension.
+        Suggestions do not draw on your lookup balance. Resolving a suggestion to a full address costs a lookup.
+
+        Suggestions are meant to be followed by a resolve. We rate limit and then suspend integrations that repeatedly fetch suggestions without resolving any.
       operationId: FindAddress
       security:
         - ApiKey: []
@@ -1702,6 +2141,48 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.FindAddress(context.Background(), &idealpostcodes.FindAddressParams{\n\t\tQuery: \"10 downing\",\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfor _, hit := range res.Result.Hits {\n\t\tfmt.Printf(\"%+v\\n\", hit.Variant())\n\t}\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test");
+
+            var response = await client.FindAddressAsync(new FindAddressParams { Query = "10 downing" });
+
+            foreach (var hit in response.Result.Hits)
+            {
+                Console.WriteLine($"{hit.Id}: {hit.Suggestion}");
+            }
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::models::AutocompleteResultHit;
+            use ideal_postcodes::requests::FindAddress;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::new("ak_test");
+                let request = FindAddress::new().query("10 downing");
+                let result = client
+                    .find_address(request)
+                    .await?
+                    .result
+                    .unwrap_or_default();
+                for hit in result.hits.unwrap_or_default() {
+                    if let AutocompleteResultHit::UkAddressSuggestion(hit) = hit {
+                        println!(
+                            "{}: {}",
+                            hit.id.unwrap_or_default(),
+                            hit.suggestion.unwrap_or_default()
+                        );
+                    }
+                }
+                Ok(())
+            }
   /autocomplete/addresses/{address}/gbr:
     get:
       tags:
@@ -1818,6 +2299,42 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.ResolveAddress(context.Background(), \"paf_23747771\", nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test");
+
+            var response = await client.ResolveAddressAsync("paf_23747771");
+
+            var address = response.Result;
+            Console.WriteLine($"{address.Line1}, {address.PostTown}, {address.Postcode}");
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::requests::ResolveAddress;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::new("ak_test");
+                let request = ResolveAddress::new("paf_23747771");
+                let address = client
+                    .resolve_address(request)
+                    .await?
+                    .result
+                    .unwrap_or_default();
+                println!(
+                    "{}, {}, {}",
+                    address.line_1.unwrap_or_default(),
+                    address.post_town.unwrap_or_default(),
+                    address.postcode.unwrap_or_default()
+                );
+                Ok(())
+            }
   /addresses:
     get:
       tags:
@@ -1834,7 +2351,7 @@ paths:
 
         A request that returns at least one address costs a lookup. Empty result sets are free.
 
-        ## Reverse Geocoding
+        ## Reverse geocoding
 
         Return the addresses around a point with the `lon` and `lat` parameters. The search radius is 100m and the API sorts addresses by distance from the point.
 
@@ -1842,15 +2359,15 @@ paths:
 
         Narrow your results with filter parameters that correspond with an address attribute.
 
-        For instance, `postcode=sw1a2aa` restricts results to postcode `SW1A 2AA`.
+        For instance, a `postcode` filter of `sw1a2aa` restricts results to postcode `SW1A 2AA`.
 
-        If a filter term is invalid, e.g. `postcode=SW1A2AAA`, the API returns an empty result set and charges no lookup.
+        If a filter term is invalid, such as a `postcode` of `SW1A2AAA`, the API returns an empty result set and charges no lookup.
 
-        You can also scope using multiple terms for the same filter with a comma-separated list of terms. E.g. Restrict results to E1, E2 and E3 outward codes: `postcode_outward=e1,e2,e3`. Multiple terms are `OR`'ed, i.e. the matching result sets are combined.
+        You can also scope using multiple terms for the same filter with a comma-separated list of terms. For example, a `postcode_outward` of `e1,e2,e3` restricts results to the E1, E2 and E3 outward codes. Multiple terms are `OR`'ed, i.e. the matching result sets are combined.
 
         All filters can accept multiple terms unless stated otherwise below.
 
-        Multiple filters can also be combined. E.g. Restrict results to small user organisations in the N postcode area: `su_organisation_indicator=Y&postcode_area=n`. Multiple filters are `AND`'ed, i.e. each additional filter narrows the result set.
+        Multiple filters can also be combined. For example, `su_organisation_indicator` set to `Y` with `postcode_area` set to `n` restricts results to small user organisations in the N postcode area. Multiple filters are `AND`'ed, i.e. each additional filter narrows the result set.
 
         A combined maximum of 8 terms is allowed across all filters.
 
@@ -1860,25 +2377,25 @@ paths:
 
         Biased searches, unlike filtered searches, still allow unmatched addresses to appear. They rank lower.
 
-        For instance, you can boost addresses with postcode areas `SW` and `SE` by appending `bias_postcode_area=SW,SE`.
+        For instance, you can boost addresses in postcode areas `SW` and `SE` by setting `bias_postcode_area` to `SW,SE`.
 
-        If a bias term is invalid, e.g. `bias_postcode=SW1A2AAA`, no bias is applied.
+        If a bias term is invalid, such as a `bias_postcode` of `SW1A2AAA`, no bias is applied.
 
-        You may scope using multiple terms for the same bias with a comma-separated list of terms. E.g. Prefer results in the `E1`, `E2` and `E3` outward codes: `bias_postcode_outward=e1,e2,e3`.
+        You may scope using multiple terms for the same bias with a comma-separated list of terms. For example, a `bias_postcode_outward` of `e1,e2,e3` prefers results in the `E1`, `E2` and `E3` outward codes.
 
         All biases can accept multiple terms unless stated otherwise below.
 
         A combined maximum of 5 terms is allowed across all biases.
 
-        ## Search by Postcode and Building Name or Number
+        ## Search by postcode and building name or number
 
-        Search by postcode and building attribute with the postcode filter and query argument. E.g. For "SW1A 2AA Prime Minister" `/v1/addresses?postcode=sw1a2aa&q=prime minister`.
+        Search by postcode and building attribute with the `postcode` filter and the query. For example, to find "SW1A 2AA Prime Minister", set `postcode` to `sw1a2aa` and the query to `prime minister`.
 
         Using a filter means a postcode mismatch returns no results and costs no lookup.
 
         ### Search by UPRN
 
-        Search by UPRN using the `uprn` filter and excluding the query argument. E.g. `/v1/addresses?uprn=100`.
+        Search by UPRN with the `uprn` filter and no query. For example, set `uprn` to `100`.
       operationId: Addresses
       security:
         - ApiKey: []
@@ -1986,15 +2503,51 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.Addresses(context.Background(), &idealpostcodes.AddressesParams{\n\t\tQuery: \"10 downing street london\",\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test");
+
+            var response = await client.AddressesAsync(new AddressesParams { Query = "10 downing street london" });
+
+            foreach (var address in response.Result.Hits)
+            {
+                Console.WriteLine($"{address.Line1}, {address.PostTown}, {address.Postcode}");
+            }
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::requests::Addresses;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::new("ak_test");
+                let request = Addresses::new().query("10 downing street london");
+                let result = client.addresses(request).await?.result.unwrap_or_default();
+                for address in result.hits.unwrap_or_default() {
+                    println!(
+                        "{}, {}, {}",
+                        address.line_1.unwrap_or_default(),
+                        address.post_town.unwrap_or_default(),
+                        address.postcode.unwrap_or_default()
+                    );
+                }
+                Ok(())
+            }
   /places:
     get:
       tags:
         - Place Search
       summary: Find Place
       description: |
-        Returns place suggestions for a query, ranked by relevance. Places cover countries, administrative areas, capitals and other administrative seats.
+        Returns place suggestions for a query, ranked by relevance. Places cover countries, administrative areas at every level (such as states, counties and districts), capitals and towns that are the seat of an administrative area. Other towns and villages are not covered, nor are districts within a town or city: a county seat matches, a district inside it does not. Historical places are excluded.
 
-        ## Implementing Place Autocomplete
+        ## Implementing place autocomplete
 
         Retrieving a full place takes two requests:
 
@@ -2003,7 +2556,7 @@ paths:
 
         A query returns at most 10 suggestions. An empty query returns an empty result set. Show users the `descriptive_name`. The API drops suggestions that share one, so each name in a response identifies a single place.
 
-        ## Rate Limiting and Cost
+        ## Rate limiting and cost
 
         The rate limit is 3,000 requests per 5 minutes.
 
@@ -2124,6 +2677,44 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.FindPlace(context.Background(), &idealpostcodes.FindPlaceParams{\n\t\tQuery: \"london\",\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfor _, hit := range res.Result.Hits {\n\t\tfmt.Printf(\"%+v\\n\", hit.Variant())\n\t}\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test");
+
+            var response = await client.FindPlaceAsync(new FindPlaceParams { Query = "london" });
+
+            foreach (var place in response.Result.Hits)
+            {
+                Console.WriteLine($"{place.Id}: {place.DescriptiveName}");
+            }
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::models::PlaceResultHit;
+            use ideal_postcodes::requests::FindPlace;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::new("ak_test");
+                let request = FindPlace::new().query("london");
+                let result = client.find_place(request).await?.result.unwrap_or_default();
+                for hit in result.hits.unwrap_or_default() {
+                    if let PlaceResultHit::PlaceSuggestion(place) = hit {
+                        println!(
+                            "{}: {}",
+                            place.id.unwrap_or_default(),
+                            place.descriptive_name.unwrap_or_default()
+                        );
+                    }
+                }
+                Ok(())
+            }
   /places/{place}:
     get:
       tags:
@@ -2369,6 +2960,40 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.ResolvePlace(context.Background(), \"geonames_2643743\", nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test");
+
+            var response = await client.ResolvePlaceAsync("geonames_2643743");
+
+            var place = response.Result;
+            Console.WriteLine($"{place.DescriptiveName}: {place.Latitude}, {place.Longitude}");
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::requests::ResolvePlace;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::new("ak_test");
+                let request = ResolvePlace::new("geonames_2643743");
+                let place = client
+                    .resolve_place(request)
+                    .await?
+                    .result
+                    .unwrap_or_default();
+                println!("{}", place.descriptive_name.unwrap_or_default());
+                if let (Some(latitude), Some(longitude)) = (place.latitude, place.longitude) {
+                    println!("{latitude}, {longitude}");
+                }
+                Ok(())
+            }
   /keys/{key}/licensees:
     get:
       tags:
@@ -2458,6 +3083,45 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.ListLicensees(context.Background(), \"ak_test\", nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test", "uk_secret");
+
+            var response = await client.ListLicenseesAsync("ak_test");
+
+            foreach (var licensee in response.Result.Licensees)
+            {
+                Console.WriteLine($"{licensee.Name}: {licensee.Key}");
+            }
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::requests::ListLicensees;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::builder().management_key("uk_secret").build()?;
+                let request = ListLicensees::new("ak_test");
+                let result = client
+                    .list_licensees(request)
+                    .await?
+                    .result
+                    .unwrap_or_default();
+                for licensee in result.licensees.unwrap_or_default() {
+                    println!(
+                        "{}: {}",
+                        licensee.name.unwrap_or_default(),
+                        licensee.key.unwrap_or_default()
+                    );
+                }
+                Ok(())
+            }
     post:
       tags:
         - Licensees
@@ -2571,7 +3235,49 @@ paths:
             ])->result;
         - lang: Go
           label: Go
-          source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.CreateLicensee(context.Background(), \"ak_test\", idealpostcodes.CreateLicenseeBody{\n\t\tName:      new(\"Qwerty Widgets Limited\"),\n\t\tAddress:   new(\"12 High Street, Manchester\"),\n\t\tPostcode:  new(\"BR8 7RE\"),\n\t\tWhitelist: new([]string{}),\n\t\tDaily:     map[string]any{\"limit\": 10000},\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+          source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.CreateLicensee(context.Background(), \"ak_test\", idealpostcodes.CreateLicenseeBody{\n\t\tName:      new(\"Qwerty Widgets Limited\"),\n\t\tAddress:   new(\"12 High Street, Manchester\"),\n\t\tPostcode:  new(\"BR8 7RE\"),\n\t\tWhitelist: new([]string{}),\n\t\tDaily:     &idealpostcodes.CreateLicenseeDaily{Limit: idealpostcodes.Value(10000)},\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test", "uk_secret");
+
+            var response = await client.CreateLicenseeAsync("ak_test", new CreateLicenseeBody
+            {
+                Name = "Qwerty Widgets Limited",
+                Address = "12 High Street, Manchester",
+                Postcode = "BR8 7RE",
+                Whitelist = [],
+                Daily = new CreateLicenseeDaily { Limit = 10000 },
+            });
+
+            Console.WriteLine($"Licensee key: {response.Result.Key}");
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::requests::{CreateLicensee, CreateLicenseeDaily};
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::builder().management_key("uk_secret").build()?;
+                let request = CreateLicensee::new("ak_test")
+                    .name("Qwerty Widgets Limited")
+                    .address("12 High Street, Manchester")
+                    .postcode("BR8 7RE")
+                    .whitelist(Vec::<String>::new())
+                    .daily(CreateLicenseeDaily::new().limit(Some(10000)));
+                let licensee = client
+                    .create_licensee(request)
+                    .await?
+                    .result
+                    .unwrap_or_default();
+                println!("Licensee key: {}", licensee.key.unwrap_or_default());
+                Ok(())
+            }
   /keys/{key}/licensees/{licensee}:
     get:
       tags:
@@ -2648,6 +3354,40 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.RetrieveLicensee(context.Background(), \"ak_test\", \"sl_ijoiqsxeQgXW2gkiE0X94\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test", "uk_secret");
+
+            var response = await client.RetrieveLicenseeAsync("ak_test", "sl_ijoiqsxeQgXW2gkiE0X94");
+
+            Console.WriteLine($"{response.Result.Name}: {response.Result.Key}");
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::requests::RetrieveLicensee;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::builder().management_key("uk_secret").build()?;
+                let request = RetrieveLicensee::new("ak_test", "sl_ijoiqsxeQgXW2gkiE0X94");
+                let licensee = client
+                    .retrieve_licensee(request)
+                    .await?
+                    .result
+                    .unwrap_or_default();
+                println!(
+                    "{}: {}",
+                    licensee.name.unwrap_or_default(),
+                    licensee.key.unwrap_or_default()
+                );
+                Ok(())
+            }
     delete:
       tags:
         - Licensees
@@ -2742,6 +3482,36 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.DeleteLicensee(context.Background(), \"ak_test\", \"sl_ijoiqsxeQgXW2gkiE0X94\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test", "uk_secret");
+
+            var response = await client.DeleteLicenseeAsync("ak_test", "sl_ijoiqsxeQgXW2gkiE0X94");
+
+            Console.WriteLine($"Deleted: {response.Result.Deleted}");
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::requests::DeleteLicensee;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::builder().management_key("uk_secret").build()?;
+                let request = DeleteLicensee::new("ak_test", "sl_ijoiqsxeQgXW2gkiE0X94");
+                let result = client
+                    .delete_licensee(request)
+                    .await?
+                    .result
+                    .unwrap_or_default();
+                println!("Deleted: {}", result.deleted.unwrap_or_default());
+                Ok(())
+            }
     post:
       tags:
         - Licensees
@@ -2758,7 +3528,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LicenseeEditable'
+              $ref: '#/components/schemas/LicenseeUpdate'
         required: true
       responses:
         '200':
@@ -2838,7 +3608,45 @@ paths:
             ])->result;
         - lang: Go
           label: Go
-          source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.UpdateLicensee(context.Background(), \"ak_test\", \"sl_ijoiqsxeQgXW2gkiE0X94\", idealpostcodes.UpdateLicenseeBody{\n\t\tDaily: map[string]any{\"limit\": 20000},\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+          source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.UpdateLicensee(context.Background(), \"ak_test\", \"sl_ijoiqsxeQgXW2gkiE0X94\", idealpostcodes.UpdateLicenseeBody{\n\t\tDaily: &idealpostcodes.UpdateLicenseeDaily{Limit: idealpostcodes.Value(20000)},\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test", "uk_secret");
+
+            var response = await client.UpdateLicenseeAsync("ak_test", "sl_ijoiqsxeQgXW2gkiE0X94", new UpdateLicenseeBody
+            {
+                Daily = new UpdateLicenseeDaily { Limit = 20000 },
+            });
+
+            Console.WriteLine($"{response.Result.Name}: {response.Result.Key}");
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::requests::{UpdateLicensee, UpdateLicenseeDaily};
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::builder().management_key("uk_secret").build()?;
+                let request = UpdateLicensee::new("ak_test", "sl_ijoiqsxeQgXW2gkiE0X94")
+                    .daily(UpdateLicenseeDaily::new().limit(Some(20000)));
+                let licensee = client
+                    .update_licensee(request)
+                    .await?
+                    .result
+                    .unwrap_or_default();
+                println!(
+                    "{}: {}",
+                    licensee.name.unwrap_or_default(),
+                    licensee.key.unwrap_or_default()
+                );
+                Ok(())
+            }
   /keys/{key}/licensees/{licensee}/regenerate-key:
     post:
       tags:
@@ -2909,6 +3717,36 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.RegenerateLicenseeKey(context.Background(), \"ak_test\", \"sl_ijoiqsxeQgXW2gkiE0X94\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test", "uk_secret");
+
+            var response = await client.RegenerateLicenseeKeyAsync("ak_test", "sl_ijoiqsxeQgXW2gkiE0X94");
+
+            Console.WriteLine($"New licensee key: {response.Result.Key}");
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::requests::RegenerateLicenseeKey;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::builder().management_key("uk_secret").build()?;
+                let request = RegenerateLicenseeKey::new("ak_test", "sl_ijoiqsxeQgXW2gkiE0X94");
+                let licensee = client
+                    .regenerate_licensee_key(request)
+                    .await?
+                    .result
+                    .unwrap_or_default();
+                println!("New licensee key: {}", licensee.key.unwrap_or_default());
+                Ok(())
+            }
   /keys/{key}/configs:
     get:
       tags:
@@ -2983,6 +3821,45 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.ListConfigs(context.Background(), \"ak_test\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test", "uk_secret");
+
+            var response = await client.ListConfigsAsync("ak_test");
+
+            foreach (var config in response.Result.Configs)
+            {
+                Console.WriteLine($"{config.Name}: {config.Payload}");
+            }
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::requests::ListConfigs;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::builder().management_key("uk_secret").build()?;
+                let request = ListConfigs::new("ak_test");
+                let result = client
+                    .list_configs(request)
+                    .await?
+                    .result
+                    .unwrap_or_default();
+                for config in result.configs.unwrap_or_default() {
+                    println!(
+                        "{}: {}",
+                        config.name.unwrap_or_default(),
+                        config.payload.unwrap_or_default()
+                    );
+                }
+                Ok(())
+            }
     post:
       tags:
         - Configs
@@ -3080,12 +3957,48 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.CreateConfig(context.Background(), \"ak_test\", idealpostcodes.CreateConfigBody{\n\t\tName:    \"woocommerce\",\n\t\tPayload: `{\"removeOrganisation\": false}`,\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test", "uk_secret");
+
+            var response = await client.CreateConfigAsync("ak_test", new CreateConfigBody(
+                name: "woocommerce",
+                payload: """{"removeOrganisation": false}"""));
+
+            Console.WriteLine($"{response.Result.Name} created {response.Result.CreatedAt}");
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::requests::CreateConfig;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::builder().management_key("uk_secret").build()?;
+                let request = CreateConfig::new("ak_test", "woocommerce", r#"{"removeOrganisation": false}"#);
+                let config = client
+                    .create_config(request)
+                    .await?
+                    .result
+                    .unwrap_or_default();
+                println!(
+                    "{} created {}",
+                    config.name.unwrap_or_default(),
+                    config.created_at.unwrap_or_default()
+                );
+                Ok(())
+            }
   /keys/{key}/configs/{config}:
     get:
       tags:
         - Configs
       summary: Retrieve
-      description: Returns a configuration by name. This request needs no `user_token`, so a browser integration can read its own configuration at runtime.
+      description: Returns a configuration by name. This request needs no Management Key, so a browser integration can read its own configuration at runtime.
       operationId: RetrieveConfig
       parameters:
         - $ref: '#/components/parameters/ApiKeyPathParam'
@@ -3159,6 +4072,36 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.RetrieveConfig(context.Background(), \"ak_test\", \"woocommerce\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test");
+
+            var response = await client.RetrieveConfigAsync("ak_test", "woocommerce");
+
+            Console.WriteLine(response.Result.Payload);
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::requests::RetrieveConfig;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::new("ak_test");
+                let request = RetrieveConfig::new("ak_test", "woocommerce");
+                let config = client
+                    .retrieve_config(request)
+                    .await?
+                    .result
+                    .unwrap_or_default();
+                println!("{}", config.payload.unwrap_or_default());
+                Ok(())
+            }
     delete:
       tags:
         - Configs
@@ -3259,6 +4202,36 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.DeleteConfig(context.Background(), \"ak_test\", \"woocommerce\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test", "uk_secret");
+
+            var response = await client.DeleteConfigAsync("ak_test", "woocommerce");
+
+            Console.WriteLine($"Deleted: {response.Result.Deleted}");
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::requests::DeleteConfig;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::builder().management_key("uk_secret").build()?;
+                let request = DeleteConfig::new("ak_test", "woocommerce");
+                let result = client
+                    .delete_config(request)
+                    .await?
+                    .result
+                    .unwrap_or_default();
+                println!("Deleted: {}", result.deleted.unwrap_or_default());
+                Ok(())
+            }
     post:
       tags:
         - Configs
@@ -3360,6 +4333,44 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\", idealpostcodes.WithManagementKey(\"uk_secret\"))\n\tres, err := client.UpdateConfig(context.Background(), \"ak_test\", \"woocommerce\", idealpostcodes.UpdateConfigBody{\n\t\tPayload: new(`{\"removeOrganisation\": true}`),\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result)\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test", "uk_secret");
+
+            var response = await client.UpdateConfigAsync("ak_test", "woocommerce", new UpdateConfigBody
+            {
+                Payload = """{"removeOrganisation": true}""",
+            });
+
+            Console.WriteLine($"{response.Result.Name} updated {response.Result.UpdatedAt}");
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::requests::UpdateConfig;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::builder().management_key("uk_secret").build()?;
+                let request =
+                    UpdateConfig::new("ak_test", "woocommerce").payload(r#"{"removeOrganisation": true}"#);
+                let config = client
+                    .update_config(request)
+                    .await?
+                    .result
+                    .unwrap_or_default();
+                println!(
+                    "{} updated {}",
+                    config.name.unwrap_or_default(),
+                    config.updated_at.unwrap_or_default()
+                );
+                Ok(())
+            }
   /emails:
     get:
       tags:
@@ -3368,11 +4379,11 @@ paths:
       description: |
         Validates an email address and reports whether it is deliverable.
 
-        Requires an API Key licensed for email validation. A query over 320 characters is rejected.
+        Requires an API key licensed for email validation. A query over 320 characters is rejected.
 
         A validated address decrements your lookup balance. An address the API cannot check returns `unknown` and costs no lookup. An address whose domain does not resolve, or publishes no MX records, returns `not_deliverable` and also costs no lookup. Only those two domain failures populate `suggestions`. Every other response returns an empty list.
 
-        Use `test@iddqd.org` to test your integration. It always returns the same `deliverable` response, costs no lookup and needs no email validation licence. The query is matched ignoring case and surrounding whitespace.
+        Use `test@iddqd.org` to test your integration. It always returns the same `deliverable` response, costs no lookup and works on a key without email validation. The query is matched ignoring case and surrounding whitespace.
       operationId: EmailValidation
       security:
         - ApiKey: []
@@ -3465,19 +4476,58 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.EmailValidation(context.Background(), \"test@iddqd.org\", nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result.Variant())\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test");
+
+            var response = await client.EmailValidationAsync(new EmailValidationParams("foo@domain.com"));
+
+            if (response.Result is Email result)
+            {
+                Console.WriteLine($"{result.Result}, deliverable: {result.Deliverable}");
+            }
+            else
+            {
+                Console.WriteLine("Deliverability unknown");
+            }
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::models::EmailResponseResult;
+            use ideal_postcodes::requests::EmailValidation;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::new("ak_test");
+                let request = EmailValidation::new("foo@domain.com");
+                let response = client.email_validation(request).await?;
+                match response.result {
+                    Some(EmailResponseResult::Email(email)) => {
+                        println!("Deliverable: {}", email.deliverable.unwrap_or_default());
+                    }
+                    _ => println!("Deliverability unknown"),
+                }
+                Ok(())
+            }
   /phone_numbers:
     get:
       tags:
         - Phone Numbers
       summary: Phone Number Validation
       description: |
-        Validates a phone number and returns its country, its national and international formats, and the network it was originally assigned to.
+        Validates a phone number and returns its country, its national and international formats and the network it was originally assigned to.
 
-        Requires an API Key licensed for phone validation.
+        Requires an API key licensed for phone validation.
 
         Every query other than the test numbers below decrements your lookup balance, including a number that fails to parse and a number reported as invalid.
 
-        Use a test number to test your integration. Each always returns the same response, costs no lookup and needs no phone validation licence.
+        Use a test number to test your integration. Each always returns the same response, costs no lookup and works on a key without phone validation.
 
         | Test number | Response |
         | --- | --- |
@@ -3599,6 +4649,47 @@ paths:
         - lang: Go
           label: Go
           source: "// go get go.ideal-postcodes.co.uk/sdk\npackage main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"log\"\n\n\tidealpostcodes \"go.ideal-postcodes.co.uk/sdk\"\n)\n\nfunc main() {\n\tclient := idealpostcodes.NewClient(\"ak_test\")\n\tres, err := client.PhoneNumberValidation(context.Background(), \"+447700900000\", nil)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", res.Result.Variant())\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            // dotnet add package IdealPostcodes
+            using IdealPostcodes;
+
+            using var client = new IdealPostcodesClient("ak_test");
+
+            var response = await client.PhoneNumberValidationAsync(new PhoneNumberValidationParams("02071128019"));
+
+            if (response.Result is PhoneNumber result)
+            {
+                Console.WriteLine($"{result.InternationalFormat} ({result.Country})");
+            }
+            else
+            {
+                Console.WriteLine("Invalid phone number");
+            }
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add ideal-postcodes tokio --features tokio/full
+            use ideal_postcodes::Client;
+            use ideal_postcodes::models::PhoneNumberResponseResult;
+            use ideal_postcodes::requests::PhoneNumberValidation;
+
+            #[tokio::main]
+            async fn main() -> Result<(), ideal_postcodes::Error> {
+                let client = Client::new("ak_test");
+                let request = PhoneNumberValidation::new("02071128019");
+                let response = client.phone_number_validation(request).await?;
+                match response.result {
+                    Some(PhoneNumberResponseResult::PhoneNumber(phone)) => println!(
+                        "{} ({})",
+                        phone.international_format.unwrap_or_default(),
+                        phone.country.unwrap_or_default()
+                    ),
+                    _ => println!("Invalid phone number"),
+                }
+                Ok(())
+            }
   /sign_up:
     post:
       tags:
@@ -3783,6 +4874,53 @@ paths:
         - lang: Go
           label: Go
           source: "package main\n\nimport (\n\t\"bytes\"\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"log\"\n\t\"net/http\"\n)\n\nfunc main() {\n\tpayload, err := json.Marshal(map[string]string{\n\t\t\"email\":                \"user@example.com\",\n\t\t\"name\":                 \"Jane Smith\",\n\t\t\"org_name\":             \"Example Corp\",\n\t\t\"org_address_line_one\": \"10 Example Street\",\n\t\t\"org_post_town\":        \"London\",\n\t\t\"org_postcode\":         \"SW1A 1AA\",\n\t\t\"org_country_code\":     \"GB\",\n\t})\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\n\tres, err := http.Post(\n\t\t\"https://api.ideal-postcodes.co.uk/v1/sign_up\",\n\t\t\"application/json\",\n\t\tbytes.NewReader(payload),\n\t)\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tdefer res.Body.Close()\n\n\tvar body map[string]any\n\tif err := json.NewDecoder(res.Body).Decode(&body); err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", body[\"result\"])\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            using System.Net.Http.Json;
+            using System.Text.Json;
+
+            using var http = new HttpClient();
+
+            using var response = await http.PostAsJsonAsync("https://api.ideal-postcodes.co.uk/v1/sign_up", new Dictionary<string, string>
+            {
+                ["email"] = "user@example.com",
+                ["name"] = "Jane Smith",
+                ["org_name"] = "Example Corp",
+                ["org_address_line_one"] = "10 Example Street",
+                ["org_post_town"] = "London",
+                ["org_postcode"] = "SW1A 1AA",
+                ["org_country_code"] = "GB",
+            });
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+            Console.WriteLine(body.GetProperty("result"));
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add reqwest serde_json tokio --features reqwest/json,tokio/full
+            use serde_json::{Value, json};
+
+            #[tokio::main]
+            async fn main() -> Result<(), Box<dyn std::error::Error>> {
+                let body: Value = reqwest::Client::new()
+                    .post("https://api.ideal-postcodes.co.uk/v1/sign_up")
+                    .json(&json!({
+                        "email": "user@example.com",
+                        "name": "Jane Smith",
+                        "org_name": "Example Corp",
+                        "org_address_line_one": "10 Example Street",
+                        "org_post_town": "London",
+                        "org_postcode": "SW1A 1AA",
+                        "org_country_code": "GB"
+                    }))
+                    .send()
+                    .await?
+                    .json()
+                    .await?;
+                println!("{}", body["result"]);
+                Ok(())
+            }
   /sign_up/{cli_token}:
     get:
       tags:
@@ -3923,6 +5061,34 @@ paths:
         - lang: Go
           label: Go
           source: "package main\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"log\"\n\t\"net/http\"\n)\n\nfunc main() {\n\tres, err := http.Get(\"https://api.ideal-postcodes.co.uk/v1/sign_up/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\")\n\tif err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tdefer res.Body.Close()\n\n\tvar body map[string]any\n\tif err := json.NewDecoder(res.Body).Decode(&body); err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Printf(\"%+v\\n\", body[\"result\"])\n}\n"
+        - lang: C#
+          label: C#
+          source: |
+            using System.Text.Json;
+
+            using var http = new HttpClient();
+
+            var json = await http.GetStringAsync("https://api.ideal-postcodes.co.uk/v1/sign_up/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...");
+            using var body = JsonDocument.Parse(json);
+
+            Console.WriteLine(body.RootElement.GetProperty("result"));
+        - lang: Rust
+          label: Rust
+          source: |
+            // cargo add reqwest serde_json tokio --features reqwest/json,tokio/full
+            use serde_json::Value;
+
+            #[tokio::main]
+            async fn main() -> Result<(), Box<dyn std::error::Error>> {
+                let body: Value = reqwest::get(
+                    "https://api.ideal-postcodes.co.uk/v1/sign_up/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                )
+                .await?
+                .json()
+                .await?;
+                println!("{}", body["result"]);
+                Ok(())
+            }
 components:
   securitySchemes:
     ApiKey:
@@ -3968,9 +5134,9 @@ components:
       description: |
         **Restrict Result Fields**
 
-        Comma separated whitelist of address elements to return. 
+        Comma-separated list of the address elements to return.
 
-        E.g. `filter=line_1,line_2,line_3` returns only the `line_1`, `line_2` and `line_3` address elements in your response.
+        For example, `line_1,line_2,line_3` returns only the `line_1`, `line_2` and `line_3` address elements in your response.
       example: line_1,line_2,line_3
     PageParam:
       name: page
@@ -4001,12 +5167,10 @@ components:
       description: |
         **Tags**
 
-        A comma separated list of tags to query over.
+        A comma-separated list of tags to record against the lookups this request charges, such as the page or form it came from.
 
-        Useful if you want to specify the circumstances in which the request was made.
-
-        If you specify multiple tags, the response comprises only requests that satisfy all of them. Searching `"foo,bar"` queries only requests tagged both `"foo"` and `"bar"`.
-      example: foo,bar
+        They appear in key logs, and key usage can be filtered by them.
+      example: checkout,mobile
     RemoveOrganisationParam:
       name: remove_organisation
       in: query
@@ -4108,8 +5272,21 @@ components:
       description: |
         **End Timestamp**
 
-        An end date/time in the form of a UNIX Timestamp in milliseconds. E.g.  `1418556477882`
+        An end date/time in the form of a UNIX Timestamp in milliseconds. E.g. `1418556477882`
       example: 1418556492651
+    UsageTagsParam:
+      name: tags
+      in: query
+      style: form
+      explode: false
+      required: false
+      schema:
+        type: string
+      description: |
+        **Tags**
+
+        A comma-separated list of tags. Counts only lookups that were recorded with every tag listed, so `checkout,mobile` counts lookups tagged both `checkout` and `mobile`.
+      example: checkout,mobile
     LicenseeParam:
       example: sl_hk71kco54zGSGvF9eXXrvvnMOLLNh
       description: |
@@ -4182,7 +5359,7 @@ components:
 
         Restrict search to a geospatial box determined by the "top-left" and "bottom-right" geolocations.
 
-        Supply 4 comma separated values ordered `top_left_lon,top_left_lat,bottom_right_lon,bottom_right_lat`. The top-left longitude must be less than the bottom-right longitude, and the top-left latitude greater than the bottom-right latitude. A box which fails either check is ignored.
+        Supply 4 comma-separated values ordered `top_left_lon,top_left_lat,bottom_right_lon,bottom_right_lat`. The top-left longitude must be less than the bottom-right longitude, and the top-left latitude greater than the bottom-right latitude. A box which fails either check is ignored.
 
         Only one geospatial box can be provided.
       example: -2.096,57.15,-2.095,57.14
@@ -4260,7 +5437,7 @@ components:
       description: |
         **Filter by UPRN**
 
-        Does not accept comma separated terms. Only a single term is permitted.
+        Does not accept comma-separated terms. Only a single term is permitted.
       example: 100023336956
     CountryParam:
       name: country
@@ -4392,7 +5569,7 @@ components:
       description: |
         **Filter by postal code**
 
-        Restrict results to addresses with a matching full postal code. Case, spaces and hyphens are ignored. For US addresses the full postal code is the nine digit ZIP+4 (`941021234`); filter on `postal_code_3` for a five digit ZIP.
+        Restrict results to addresses with a matching full postal code. Case, spaces and hyphens are ignored. For US addresses the full postal code is the nine-digit ZIP+4 (`941021234`); filter on `postal_code_3` for a five-digit ZIP.
       example: 94102-1234
     PostalCode2Param:
       name: postal_code_2
@@ -4404,7 +5581,7 @@ components:
       description: |
         **Filter by postal code prefix**
 
-        Restrict results to addresses whose postal code starts with the given segment. For US addresses this is the three digit ZIP prefix (sectional center), e.g. `941` for San Francisco.
+        Restrict results to addresses whose postal code starts with the given segment. For US addresses this is the three-digit ZIP prefix (sectional center), e.g. `941` for San Francisco.
       example: '941'
     PostalCode3Param:
       name: postal_code_3
@@ -4416,7 +5593,7 @@ components:
       description: |
         **Filter by short postal code**
 
-        Restrict results to addresses with a matching short postal code. For US addresses this is the five digit ZIP code.
+        Restrict results to addresses with a matching short postal code. For US addresses this is the five-digit ZIP code.
       example: '94102'
     CityParam:
       name: city
@@ -4452,7 +5629,7 @@ components:
       description: |
         **Filter by state code**
 
-        Restrict results to addresses with a matching state or region code, e.g. the two letter USPS state abbreviation `CA`. Case is ignored.
+        Restrict results to addresses with a matching state or region code, e.g. the two-letter USPS state abbreviation `CA`. Case is ignored.
       example: CA
     BiasPostalCodeParam:
       name: bias_postal_code
@@ -4464,7 +5641,7 @@ components:
       description: |
         **Bias by postal code**
 
-        Boost addresses with a matching full postal code (nine digit ZIP+4 for US addresses). Unmatched addresses still appear, ranked lower.
+        Boost addresses with a matching full postal code (nine-digit ZIP+4 for US addresses). Unmatched addresses still appear, ranked lower.
       example: 94102-1234
     BiasPostalCode2Param:
       name: bias_postal_code_2
@@ -4476,7 +5653,7 @@ components:
       description: |
         **Bias by postal code prefix**
 
-        Boost addresses whose postal code starts with the given segment (three digit ZIP prefix for US addresses).
+        Boost addresses whose postal code starts with the given segment (three-digit ZIP prefix for US addresses).
       example: '941'
     BiasPostalCode3Param:
       name: bias_postal_code_3
@@ -4488,7 +5665,7 @@ components:
       description: |
         **Bias by short postal code**
 
-        Boost addresses with a matching short postal code (five digit ZIP for US addresses).
+        Boost addresses with a matching short postal code (five-digit ZIP for US addresses).
       example: '94102'
     BiasCityParam:
       name: bias_city
@@ -4600,9 +5777,9 @@ components:
       description: |
         **Filter by Country**
 
-        Filter by country ISO code. Uses 3 letter country code (ISO 3166-1) standard.
+        Filter by country ISO code. Uses 3-letter country code (ISO 3166-1) standard.
 
-        Filter by multiple countries with a comma separated list. E.g. `GBR,IRL`
+        Filter by multiple countries with a comma-separated list. E.g. `GBR,IRL`
       example: GBR
     BiasCountryIsoParam:
       name: bias_country_iso
@@ -4611,7 +5788,7 @@ components:
       explode: false
       description: |-
         **Bias by country ISO code**
-        Boost addresses in the given country, as a 3 letter ISO 3166-1 code.
+        Boost addresses in the given country, as a 3-letter ISO 3166-1 code.
         Bias by multiple countries with a comma-separated list, e.g. `GBR,IRL`.
       example: GBR
       schema:
@@ -4681,6 +5858,7 @@ components:
         - bev
         - ban
         - swt
+        - serp
     ErrorResponse:
       title: Basic Error Response
       type: object
@@ -4694,7 +5872,7 @@ components:
           format: int32
         message:
           type: string
-          description: Human readable error message supplied with every error response.
+          description: Human-readable error message supplied with every error response.
     ID:
       title: Address Identifier
       type: string
@@ -4703,7 +5881,7 @@ components:
       title: ISO Country Code (3)
       type: string
       description: |2
-          3 letter country code (ISO 3166-1)
+          3-letter country code (ISO 3166-1)
       enum:
         - GBR
         - IMN
@@ -4952,7 +6130,7 @@ components:
       title: ISO Country Code (2)
       type: string
       description: |2
-         2 letter country code (ISO 3166-1)
+         2-letter country code (ISO 3166-1)
       enum:
         - GB
         - IM
@@ -5455,7 +6633,7 @@ components:
       title: Language
       type: string
       description: |
-        Language represented by 2 letter ISO Code (639-1)
+        Language represented by 2-letter ISO Code (639-1)
       enum:
         - en
         - ar
@@ -5556,7 +6734,7 @@ components:
       description: |-
         Eastings reference using the [Ordnance Survey National Grid reference system](https://en.wikipedia.org/wiki/Ordnance_Survey_National_Grid).
 
-        Northern Ireland Eastings uses the [Irish Grid Reference System](https://en.wikipedia.org/wiki/Irish_grid_reference_system).
+        Northern Ireland Eastings use the [Irish Grid Reference System](https://en.wikipedia.org/wiki/Irish_grid_reference_system).
 
         Metres from origin. E.g. `550458`
 
@@ -5573,7 +6751,7 @@ components:
       description: |-
         Northings reference using the [Ordnance Survey National Grid reference system](https://en.wikipedia.org/wiki/Ordnance_Survey_National_Grid).
 
-        Northern Ireland Northings uses the [Irish Grid Reference System](https://en.wikipedia.org/wiki/Irish_grid_reference_system).
+        Northern Ireland Northings use the [Irish Grid Reference System](https://en.wikipedia.org/wiki/Irish_grid_reference_system).
 
         Metres from origin. E.g. `180458`
 
@@ -5588,7 +6766,7 @@ components:
     AbAddress:
       title: AddressBase Core Address
       description: |
-        An address from Ordnance Survey's AddressBase Core, a flat cut of the approved addresses in Great Britain. Each record is one UPRN drawn from the local authority gazetteers: the National Land and Property Gazetteer for England and Wales, the One Scotland Address Gazetteer for Scotland. It carries the Royal Mail delivery point where one has been matched, property level coordinates, a classification (`classification_code`), the key identifiers (`uprn`, `parent_uprn`, `udprn`, `usrn`, `toid`), the contributing authority (`gss_code`), coordinate quality (`rpc`) and the change the latest supply applied (`change_code`). Ordnance Survey publishes around 35 million records and refreshes them weekly.
+        An address from Ordnance Survey's AddressBase Core, a flat cut of the approved addresses in Great Britain. Each record is one UPRN drawn from the local authority gazetteers: the National Land and Property Gazetteer for England and Wales, the One Scotland Address Gazetteer for Scotland. It carries the Royal Mail delivery point where one has been matched, property-level coordinates, a classification (`classification_code`), the key identifiers (`uprn`, `parent_uprn`, `udprn`, `usrn`, `toid`), the contributing authority (`gss_code`), coordinate quality (`rpc`) and the change the latest supply applied (`change_code`). Ordnance Survey publishes around 35 million records and refreshes them weekly.
 
         How it differs from the neighbouring datasets:
 
@@ -5646,7 +6824,7 @@ components:
           title: ISO Country Code (3)
           type: string
           description: |2
-              3 letter country code (ISO 3166-1)
+              3-letter country code (ISO 3166-1)
         dataset:
           title: Dataset
           type: string
@@ -5729,7 +6907,7 @@ components:
           title: Locality
           type: string
           maxLength: 35
-          description: A locality defines an area or geographical identifier within a town, village or hamlet. Locality represents the lower level geographical area. The locality field should be used in conjunction with the town name and street description fields to uniquely identify geographic area where there may be more than one within an administrative area.
+          description: A locality defines an area or geographical identifier within a town, village or hamlet. Locality represents the lower level geographical area. The locality field should be used in conjunction with the town name and street description fields to uniquely identify a geographic area where there may be more than one within an administrative area.
         town_name:
           title: Town Name
           type: string
@@ -5814,7 +6992,7 @@ components:
         county:
           title: County
           type: string
-          description: Since postal, administrative or traditional counties may not apply to some addresses, the county field is designed to return whatever county data is available. Normally, the postal county is returned. If this is not present, the county field will fall back to the administrative county. If the administrative county is also not present, the county field will fall back to the traditional county. May be empty in cases where no administrative, postal or traditional county present.
+          description: Since postal, administrative or traditional counties may not apply to some addresses, the county field is designed to return whatever county data is available. Normally, the postal county is returned. If this is not present, the county field will fall back to the administrative county. If the administrative county is also not present, the county field will fall back to the traditional county. May be empty in cases where no administrative, postal or traditional county is present.
         district:
           title: District
           type: string
@@ -6919,7 +8097,7 @@ components:
           title: ISO Country Code (3)
           type: string
           description: |2
-              3 letter country code (ISO 3166-1)
+              3-letter country code (ISO 3166-1)
           enum:
             - ASM
             - FSM
@@ -6934,7 +8112,7 @@ components:
           title: ISO Country Code (2)
           type: string
           description: |2
-             2 letter country code (ISO 3166-1)
+             2-letter country code (ISO 3166-1)
           enum:
             - AS
             - FM
@@ -6949,21 +8127,21 @@ components:
           title: Language
           type: string
           description: |
-            Language represented by 2 letter ISO Code (639-1)
+            Language represented by 2-letter ISO Code (639-1)
           enum:
             - en
         primary_number:
           title: Primary Number
           type: string
-          description: A house, rural route, contract box, or Post Office Box number. The numeric or alphanumeric component of an address preceding the street name. Often referred to as house number.
+          description: A house, rural route, contract box or Post Office Box number. The numeric or alphanumeric component of an address preceding the street name. Often referred to as house number.
         secondary_number:
           title: Secondary Number
           type: string
-          description: Number of the sub unit, apartment, suite etc
+          description: Number of the subunit, apartment, suite etc
         plus_4_code:
           title: Plus 4 Code
           type: string
-          description: 4 digit ZIP add-on code.
+          description: 4-digit ZIP add-on code.
         line_1:
           title: First Address Line
           type: string
@@ -6975,7 +8153,7 @@ components:
         last_line:
           title: Last Line
           type: string
-          description: Last line of the address comprising of city, state, zip code and zip+4
+          description: Last line of the address comprising city, state, ZIP Code and ZIP+4
         zip_code:
           title: ZIP Code
           type: string
@@ -6990,12 +8168,12 @@ components:
           title: Update Key Number
           type: string
           maxLength: 10
-          description: Field that contains a number that uniquely identifies a record; used to identify the base record to which an add or delete transaction is being directed. The Update Key Number field is used only when applying transactions to the base file; it is not used in address matching and remains fixed for the life of the record. The field is alphanumeric and consists of the database segment code (V1, V2, W1, W2, X1, X2, Y1, Y2, Z1, or Z2) and eight characters containing an alphanumeric value ranging from 00000001 to AAAAAAAA.
+          description: Field that contains a number that uniquely identifies a record; used to identify the base record to which an add or delete transaction is being directed. The Update Key Number field is used only when applying transactions to the base file; it is not used in address matching and remains fixed for the life of the record. The field is alphanumeric and consists of the database segment code (V1, V2, W1, W2, X1, X2, Y1, Y2, Z1 or Z2) and eight characters containing an alphanumeric value ranging from 00000001 to AAAAAAAA.
         record_type_code:
           title: Record Type Code
           type: string
           maxLength: 1
-          description: An alphabetic value that identifies the type of data in the record. - G = General delivery (5-Digit ZIP, ZIP + 4, and Carrier Route products) - H = High-rise (ZIP + 4 only) - F = Firm (ZIP + 4 only) - S = Street (5-Digit ZIP, ZIP + 4, and Carrier Route products) - P = PO Box (5-Digit ZIP, ZIP + 4, and Carrier Route products) - R = Rural route/contract (5-Digit ZIP, ZIP + 4, and Carrier Route products) - M = Multi-carrier (Carrier Route product only)
+          description: An alphabetic value that identifies the type of data in the record. - G = General delivery (5-Digit ZIP, ZIP + 4 and Carrier Route products) - H = High-rise (ZIP + 4 only) - F = Firm (ZIP + 4 only) - S = Street (5-Digit ZIP, ZIP + 4 and Carrier Route products) - P = PO Box (5-Digit ZIP, ZIP + 4 and Carrier Route products) - R = Rural route/contract (5-Digit ZIP, ZIP + 4 and Carrier Route products) - M = Multi-carrier (Carrier Route product only)
           enum:
             - G
             - H
@@ -7010,7 +8188,7 @@ components:
           type: string
           maxLength: 4
           description: |-
-            A 4 character ID identifying the postal route for the address.
+            A 4-character ID identifying the postal route for the address.
             The first character indicates the route type. Specifically:
             - "B" indicates PO Box
             - "H" indicates highway
@@ -7026,7 +8204,7 @@ components:
           title: Street Name
           type: string
           maxLength: 28
-          description: The official name of a street as assigned by a local governing authority. The Street Name field contains only the street name and does not include directionals (EAST, WEST, etc.) or suffixes (ST, DR, BLVD, etc.). This element may also contain literals, such as PO BOX, GENERAL DELIVERY, USS, PSC, or UNIT.
+          description: The official name of a street as assigned by a local governing authority. The Street Name field contains only the street name and does not include directionals (EAST, WEST, etc.) or suffixes (ST, DR, BLVD, etc.). This element may also contain literals, such as PO BOX, GENERAL DELIVERY, USS, PSC or UNIT.
         street_suffix_abbreviation:
           title: Street Suffix Abbreviation
           type: string
@@ -7042,7 +8220,7 @@ components:
           type: string
           maxLength: 40
           description: |-
-            The name of a company, building, apartment complex, shopping center, or other distinguishing secondary address information.
+            The name of a company, building, apartment complex, shopping center or other distinguishing secondary address information.
             This field is normally used with firm and highrise records but may also contain literals such as “Postmaster” or “United States Postal Service.”
         address_secondary_abbreviation:
           title: Address Secondary Abbreviation
@@ -7050,7 +8228,7 @@ components:
           maxLength: 4
           description: |-
             A descriptive code used to identify the type of address secondary range information in the Address Secondary Range field. 
-            This code may be useful in address matching, e.g., the secondary address numbers may indicate apartment, suite, or trailer numbers.
+            This code may be useful in address matching, e.g., the secondary address numbers may indicate apartment, suite or trailer numbers.
         base_alternate_code:
           title: Base Alternate Code
           type: string
@@ -7058,7 +8236,7 @@ components:
           description: |-
             Code that specifies whether a record is a base (preferred) or alternate record. 
             Base records (represented as "B") can represent a range of addresses or an individual address, such as a firm record, while alternate records (represented as "A") are individual delivery points. Base records are generally preferred over alternate records.
-            Government deliveries will only be listed on alternate records with the appropriate government building indicator (federal, state, or city) set.
+            Government deliveries will only be listed on alternate records with the appropriate government building indicator (federal, state or city) set.
           enum:
             - A
             - B
@@ -7100,11 +8278,11 @@ components:
           title: State Abbreviation
           type: string
           maxLength: 2
-          description: A 2-character abbreviation for the name of a state, U.S. territory, or armed forces ZIP Code designation. If APO/FPO/DPO, then the state abbreviation will be “AA,” “AE,” or “AP.”
+          description: A 2-character abbreviation for the name of a state, U.S. territory or armed forces ZIP Code designation. If APO/FPO/DPO, then the state abbreviation will be “AA,” “AE” or “AP.”
         state:
           title: State
           type: string
-          description: Full name of a state, U.S. territory, or armed forces ZIP Code designation.
+          description: Full name of a state, U.S. territory or armed forces ZIP Code designation.
         municipality_city_state_key:
           title: Municipality City State Key
           type: string
@@ -7119,7 +8297,7 @@ components:
           title: Preferred Last Line City State Key
           type: string
           maxLength: 6
-          description: In the Carrier Route, Five-Digit ZIP Code, Delivery Statistics, and ZIP + 4 products, an index to the City State product record that provides the preferred last-line name for this address range. In the City State product, the preferred last line city/state key contains the key value of a City State product record that has the default preferred or alternate preferred last-line key for a given ZIP Code.
+          description: In the Carrier Route, Five-Digit ZIP Code, Delivery Statistics and ZIP + 4 products, an index to the City State product record that provides the preferred last-line name for this address range. In the City State product, the preferred last line city/state key contains the key value of a City State product record that has the default preferred or alternate preferred last-line key for a given ZIP Code.
         county:
           title: County Name
           type: string
@@ -7141,10 +8319,10 @@ components:
           type: string
           maxLength: 1
           description: |-
-            The type of locale identified in the city/state name. The facility may be a USPS facility, such as a post office, station, or branch, or it may be a non-postal place name. City/state name facility codes include the following:
+            The type of locale identified in the city/state name. The facility may be a USPS facility, such as a post office, station or branch, or it may be a non-postal place name. City/state name facility codes include the following:
             - B = Branch
             - C = Community post office (CPO)
-            - N = Non-postal community name, former USPS facility, or place name
+            - N = Non-postal community name, former USPS facility or place name
             - P = Post Office
             - S = Station
             - U = Urbanization
@@ -7161,7 +8339,7 @@ components:
           title: ZIP Classification Code
           type: string
           maxLength: 1
-          description: A field that describes the type of ZIP area that a 5-digit ZIP Code serves, e.g., a single educational institution, post office boxes only, or a single address that has unusually high mail volume or many different addresses. - M = Military ZIP Code - P = ZIP Code having only Post Office Boxes - U = Unique ZIP Code (ZIP assigned to a single organization) - Blank = Standard ZIP with many addresses assigned to it
+          description: A field that describes the type of ZIP area that a 5-digit ZIP Code serves, e.g., a single educational institution, post office boxes only or a single address that has unusually high mail volume or many different addresses. - M = Military ZIP Code - P = ZIP Code having only Post Office Boxes - U = Unique ZIP Code (ZIP assigned to a single organization) - Blank = Standard ZIP with many addresses assigned to it
           enum:
             - ''
             - M
@@ -7185,25 +8363,25 @@ components:
           oneOf:
             - type: string
               description: Empty string `""` if not available
-            - type: number
+            - type: integer
               description: Finance Number
-          description: A code assigned to Postal Service facilities (primarily Post Offices) to collect cost and statistical data and compile revenue and expense data.
+          description: 'A code assigned to Postal Service facilities (primarily Post Offices) to collect cost and statistical data and compile revenue and expense data. Returned as an integer, so leading zeros are dropped: pad to 6 digits to recover the code. An empty string if not available.'
         congressional_district_number:
           title: Congressional District Number
           oneOf:
             - type: string
               description: Empty string `""` if not available
-            - type: number
+            - type: integer
               description: Congressional district number
-          description: A standard value identifying a geographic area within the United States served by a member of the U.S. House of Representatives. If Army/Air Force (APO), Fleet Post Office (FPO), or Diplomatic/Defense Post Office (DPO), this field will be blank. If there is only one member of Congress within a state, the code will be "AL" (at large).
+          description: A standard value identifying a geographic area within the United States served by a member of the U.S. House of Representatives, returned as an integer, e.g. `12`. An empty string for APO/FPO/DPO addresses and for states with a single at-large member.
         county_number:
           title: County Number
           oneOf:
             - type: string
               description: Empty string `""` if not available
-            - type: number
+            - type: integer
               description: FIPS code
-          description: The Federal Information Processing Standard (FIPS) code assigned to a given county or parish within a state. In Alaska, it identifies a region within the state. If APO/FPO/DPO, and the record type is “S,” “H,” or “F,” the county number will be blank.
+          description: 'The 3-digit Federal Information Processing Standard (FIPS) code of the county or parish within its state. In Alaska it identifies a region within the state. Returned as an integer, so leading zeros are dropped: `61` is FIPS code `061`. Pad to 3 digits to recover the code. An empty string for APO/FPO/DPO addresses whose record type is "S", "H" or "F".'
       example:
         id: usps_V124884241|1040||0001
         dataset: usps
@@ -7295,13 +8473,13 @@ components:
         country_iso:
           type: string
           description: |2
-              3 letter country code (ISO 3166-1)
+              3-letter country code (ISO 3166-1)
           enum:
             - IRL
         country_iso_2:
           type: string
           description: |2
-             2 letter country code (ISO 3166-1)
+             2-letter country code (ISO 3166-1)
           enum:
             - IE
         country:
@@ -7316,7 +8494,7 @@ components:
             - en
             - ga
           description: |
-            Language represented by 2 letter ISO Code (639-1)
+            Language represented by 2-letter ISO Code (639-1)
         line_1:
           description: Address Line 1
           type: string
@@ -7413,7 +8591,7 @@ components:
           description: |-
             It is never present without a primary thoroughfare. The primary thoroughfare is dependent on the secondary thoroughfare and appears before the secondary thoroughfare in any address.
 
-            Secondary thoroughfare are generally used to assist locating a primary thoroughfare.
+            Secondary thoroughfares are generally used to assist locating a primary thoroughfare.
         primary_locality:
           type: string
           maxLength: 40
@@ -7447,7 +8625,7 @@ components:
 
             The name of the post town associated with the premises for postal delivery purposes. This includes Dublin Postal Districts "Dublin 1" to "Dublin 24".
 
-            The post town is a significant element of the Postal Address, however it is not always populated in an address. The official post office guide, Eolaí an Phoist, describes post towns in the following manner:
+            The post town is a significant element of the Postal Address, but it is not always populated in an address. The official post office guide, Eolaí an Phoist, describes post towns in the following manner:
 
             "A provincial postal address may include the name of a town or village several miles distant, with which the addressee has little or no connection, and, in some places, especially if this residence happens to be near a county boundary, the name of the neighbouring county instead of the county in which he actually resides. The explanation is that the main mail despatches have to be sent for more detailed sub division to certain centres known as POST TOWNS, chosen because of their accessibility and convenience."
         post_county:
@@ -7460,7 +8638,7 @@ components:
           maxLength: 60
           minLength: 0
           description: |-
-            The seven character Eircode has an A65 F4E2 format. The Eircode is a mandatory address element. The last line of a Postal Address will contain the Eircode, displayed with a space. e.g. `A65 F4E2`.
+            The seven-character Eircode has an A65 F4E2 format. The Eircode is a mandatory address element. The last line of a Postal Address will contain the Eircode, displayed with a space. e.g. `A65 F4E2`.
 
             The Eircode is always the last line of a Postal Address generated within the state, e.g. if an address has four lines then the Eircode will be on its own on Address Line 5. For inbound international mail the country name IRELAND should be appended as the last line of the Postal Address.
         address_reference:
@@ -7573,7 +8751,7 @@ components:
               description: |-
                 The name of the post town associated with the premises for postal delivery purposes. Returned in the language given by `language`, and mirrors `tertiary_locality` for this dataset.
 
-                The post town is a significant element of the Postal Address, however it is not always populated in an address. The official post office guide, Eolaí an Phoist, describes post towns in the following manner:
+                The post town is a significant element of the Postal Address, but it is not always populated in an address. The official post office guide, Eolaí an Phoist, describes post towns in the following manner:
 
                 "A provincial postal address may include the name of a town or village several miles distant, with which the addressee has little or no connection, and, in some places, especially if this residence happens to be near a county boundary, the name of the neighbouring county instead of the county in which he actually resides. The explanation is that the main mail despatches have to be sent for more detailed sub division to certain centres known as post towns, chosen because of their accessibility and convenience."
             post_town_id:
@@ -7608,11 +8786,11 @@ components:
               type: string
               minLength: 0
               description: |-
-                Addresses points can assume one of the following values:
+                Address points can assume one of the following values:
 
-                - Residential Address Point. This type of address point has one residential addresses associated with it.
-                - Non-Residential Address Point. This type of address point has one or more non-residential address (business, club or other organisation) associated with it.
-                - Mixed Address Point. This is a special case where the residential and non residential addresses in the building are essentially the same address. The typical example is a farm house on an active farm. It is important to note that this is a special case. In general a building with both residential and non-residential addresses (e.g. an apartment over a shop) will receive two address points, one commercial and one residential, and hence two Eircodes.
+                - Residential Address Point. This type of address point has one residential address associated with it.
+                - Non-Residential Address Point. This type of address point has one or more non-residential addresses (business, club or other organisation) associated with it.
+                - Mixed Address Point. This is a special case where the residential and non-residential addresses in the building are essentially the same address. The typical example is a farmhouse on an active farm. It is important to note that this is a special case. In general a building with both residential and non-residential addresses (e.g. an apartment over a shop) will receive two address points, one commercial and one residential, and hence two Eircodes.
 
                 Buildings can contain multiple address points of type Residential and/or Non-Residential.
             building_address_type:
@@ -7625,9 +8803,9 @@ components:
                 - Multi Occupancy Residential Building. This type of building contains multiple residential addresses.
                 - Single Occupancy Non-Residential Building. This type of building contains one non-residential address (business, club or other organisation).
                 - Multi Occupancy Non-Residential Building. This type of building contains multiple non-residential addresses (business, club or other organisation).
-                - Multi Occupancy Mixed Use Building. This type of building contains multiple residential and non- residential addresses.
+                - Multi Occupancy Mixed Use Building. This type of building contains multiple residential and non-residential addresses.
 
-                Buildings can also have a more specific address types such as a Hospital, School, Shopping Centre, etc.
+                Buildings can also have a more specific address type such as a Hospital, School, Shopping Centre, etc.
             building_group_address_type:
               type: string
               minLength: 0
@@ -7635,7 +8813,7 @@ components:
                 The building group type can be:
 
                 - Residential Building Group. This type of building group contains buildings with residential addresses only.
-                - Non-Residential Building Group This type of building group contains buildings with non-residential addresses (business, club or other organisation) only.
+                - Non-Residential Building Group. This type of building group contains buildings with non-residential addresses (business, club or other organisation) only.
                 - Mixed Building Group. This type of building group contains buildings with residential and non-residential addresses. Can also have a more specific address type such as a Hospital, School, Shopping Centre, etc.
 
                 Building groups can also have a more specific address type such as a Hospital, School, Shopping Centre, etc.
@@ -7871,7 +9049,7 @@ components:
               type: string
               maxLength: 10
               minLength: 0
-              description: The unique identifier in the ECAF is the `ecaf_id`. This unique identifier allows each address in the ECAF to be uniquely identified. It can also be used as index once the data has been imported into a relational database. This is a numeric field that can store values from 0 to 2,147,483,647. It is represented as a number up to 10 digits long. All other fields in ECAF are alphanumeric.
+              description: The unique identifier in the ECAF is the `ecaf_id`. This unique identifier allows each address in the ECAF to be uniquely identified. It can also be used as an index once the data has been imported into a relational database. This is a numeric field that can store values from 0 to 2,147,483,647. It is represented as a number up to 10 digits long. All other fields in ECAF are alphanumeric.
       example:
         id: ecaf_1700000000|en
         dataset: ecaf
@@ -7981,7 +9159,7 @@ components:
               $ref: '#/components/schemas/ID'
             country_iso:
               type: string
-              description: Three character country code based on ISO Standard 3166.
+              description: Three-character country code based on ISO Standard 3166.
             dataset:
               type: string
               description: HERE regional dataset the address was sourced from.
@@ -8088,7 +9266,7 @@ components:
             street_name:
               type: string
               description: |-
-                The full spelling of the street name, including Prefix, Base Name, Suffix, Street Type, and Direction on Sign.
+                The full spelling of the street name, including Prefix, Base Name, Suffix, Street Type and Direction on Sign.
 
                 Can be empty string `""` if not present.
               minLength: 0
@@ -8122,7 +9300,7 @@ components:
             builtup_name:
               type: string
               description: |-
-                Identifies the lowest administrative level for a country. This level does not cover the entire country, (as opposed to the Order-8 Area level which does cover the entire country). This feature should be used in conjunction with Zone and Order-8 Area for destination selection. The Built-up Area polygon, as published in RDF_CARTO, can also be used for map display.
+                Identifies the lowest administrative level for a country. This level does not cover the entire country (as opposed to the Order-8 Area level which does cover the entire country). This feature should be used in conjunction with Zone and Order-8 Area for destination selection. The Built-up Area polygon, as published in RDF_CARTO, can also be used for map display.
 
                 Can be empty string `""` if not present.
             poi_name:
@@ -8168,7 +9346,7 @@ components:
 
         Every attribute is always present. The API returns fields with no value as an empty string `""`.
 
-        The API returns attributes sourced from a one-to-many table (address aliases, site geocodes, locality aliases, street locality aliases) as a single comma separated string, with one element per related record. Related lists share an ordering, so the nth element of each describes the same record.
+        The API returns attributes sourced from a one-to-many table (address aliases, site geocodes, locality aliases, street locality aliases) as a single comma-separated string, with one element per related record. Related lists share an ordering, so the nth element of each describes the same record.
       type: object
       required:
         - id
@@ -8373,7 +9551,7 @@ components:
         country_iso:
           type: string
           description: |2
-              3 letter country code (ISO 3166-1)
+              3-letter country code (ISO 3166-1)
           enum:
             - AUS
             - CCK
@@ -8382,7 +9560,7 @@ components:
         country_iso_2:
           type: string
           description: |2
-             2 letter country code (ISO 3166-1)
+             2-letter country code (ISO 3166-1)
           enum:
             - AU
             - CC
@@ -8405,7 +9583,7 @@ components:
           enum:
             - en
           description: |
-            Language represented by 2 letter ISO Code (639-1)
+            Language represented by 2-letter ISO Code (639-1)
         address:
           type: string
           description: |
@@ -8419,7 +9597,7 @@ components:
         address_detail_pid:
           type: string
           description: |
-            The Persistent Identifier is unique to the real world feature this record represents.
+            The Persistent Identifier is unique to the real-world feature this record represents.
         date_created:
           type: string
           format: date-time
@@ -8540,7 +9718,7 @@ components:
         legal_parcel_id:
           type: string
           description: |
-            Generic parcel id field derived from the Geoscape Australia's Cadastre parcel where available.
+            Generic parcel id field derived from Geoscape Australia's Cadastre parcel where available.
         confidence:
           oneOf:
             - type: string
@@ -8559,7 +9737,7 @@ components:
         alias_type_code:
           type: string
           description: |
-            Comma separated alias types for this address (e.g. "Synonym"), one per alias record.
+            Comma-separated alias types for this address (e.g. "Synonym"), one per alias record.
         geocode_type_code:
           type: string
           description: |
@@ -8605,35 +9783,35 @@ components:
         geocode_site_name:
           type: string
           description: |
-            Comma separated identifiers relating to each geocoded site (e.g. "Transformer 75658"), one per site geocode record.
+            Comma-separated identifiers relating to each geocoded site (e.g. "Transformer 75658"), one per site geocode record.
         site_geocode_type_code:
           type: string
           description: |
-            Comma separated abbreviations for each site geocode feature (e.g. "PRCL") (SAWG 7.4.1), one per site geocode record.
+            Comma-separated abbreviations for each site geocode feature (e.g. "PRCL") (SAWG 7.4.1), one per site geocode record.
         reliability_code:
           type: string
           description: |
-            Comma separated spatial precision of each site geocode, expressed as a number in the range 1 (unique identification of feature) to 6 (feature associated to region i.e. postcode).
+            Comma-separated spatial precision of each site geocode, expressed as a number in the range 1 (unique identification of feature) to 6 (feature associated to region i.e. postcode).
         site_boundary_extent:
           type: string
           description: |
-            Comma separated measurements (metres) of each site geocode from other geocodes associated with the same address persistent identifier.
+            Comma-separated measurements (metres) of each site geocode from other geocodes associated with the same address persistent identifier.
         site_planimetric_accuracy:
           type: string
           description: |
-            Comma separated planimetric accuracy of each site geocode.
+            Comma-separated planimetric accuracy of each site geocode.
         elevation:
           type: string
           description: |
-            Comma separated elevation of each site geocode. This field is not currently populated.
+            Comma-separated elevation of each site geocode. This field is not currently populated.
         site_longitude:
           type: string
           description: |
-            Comma separated longitude of each site geocode (GDA2020).
+            Comma-separated longitude of each site geocode (GDA2020).
         site_latitude:
           type: string
           description: |
-            Comma separated latitude of each site geocode (GDA2020).
+            Comma-separated latitude of each site geocode (GDA2020).
         geocode_type_priority_order:
           oneOf:
             - type: string
@@ -8644,7 +9822,7 @@ components:
         site_geocode_priority_order:
           type: string
           description: |
-            Comma separated priority order of each site geocode type, 1 (most precise) to 29 (least precise), one per site geocode record.
+            Comma-separated priority order of each site geocode type, 1 (most precise) to 29 (least precise), one per site geocode record.
         locality_name:
           type: string
           description: |
@@ -8667,15 +9845,15 @@ components:
         locality_alias_name:
           type: string
           description: |
-            Comma separated alias names for the locality or suburb.
+            Comma-separated alias names for the locality or suburb.
         locality_alias_postcode:
           type: string
           description: |
-            Comma separated postcodes, one per locality alias.
+            Comma-separated postcodes, one per locality alias.
         locality_alias_type_code:
           type: string
           description: |
-            Comma separated alias type codes, one per locality alias.
+            Comma-separated alias type codes, one per locality alias.
         locality_planimetric_accuracy:
           oneOf:
             - type: string
@@ -8712,7 +9890,7 @@ components:
         ps_join_type_code:
           type: string
           description: |
-            Comma separated join type codes, one per primary/secondary link on this address. Each is 1 OR 2 when the root address:-
+            Comma-separated join type codes, one per primary/secondary link on this address. Each is 1 OR 2 when the root address:-
 
             Code 1: Automatically generated when the primary and secondary addresses share the same street number, street name (and type) and locality name components.
 
@@ -8758,19 +9936,19 @@ components:
         street_locality_alias_street_name:
           type: string
           description: |
-            Comma separated street alias names. e.g. "Poplar".
+            Comma-separated street alias names. e.g. "Poplar".
         street_locality_alias_street_type_code:
           type: string
           description: |
-            Comma separated street type codes, one per street alias. e.g. "Place".
+            Comma-separated street type codes, one per street alias. e.g. "Place".
         street_locality_alias_street_suffix_code:
           type: string
           description: |
-            Comma separated street suffix codes, one per street alias. e.g. "West".
+            Comma-separated street suffix codes, one per street alias. e.g. "West".
         street_locality_alias_type_code:
           type: string
           description: |
-            Comma separated alias type codes, one per street alias.
+            Comma-separated alias type codes, one per street alias.
         street_locality_boundary_extent:
           oneOf:
             - type: string
@@ -8810,7 +9988,7 @@ components:
         street_locality_alias_street_type_name:
           type: string
           description: |
-            Comma separated abbreviations of the street type, one per street alias. e.g. "St".
+            Comma-separated abbreviations of the street type, one per street alias. e.g. "St".
     KadasterAddress:
       title: Netherlands Kadaster Address
       type: object
@@ -8920,13 +10098,13 @@ components:
         country_iso:
           type: string
           description: |2
-              3 letter country code (ISO 3166-1)
+              3-letter country code (ISO 3166-1)
           enum:
             - NLD
         country_iso_2:
           type: string
           description: |2
-             2 letter country code (ISO 3166-1)
+             2-letter country code (ISO 3166-1)
           enum:
             - NL
         line_1:
@@ -8938,7 +10116,7 @@ components:
         language:
           type: string
           description: |
-            Language represented by 2 letter ISO Code (639-1)
+            Language represented by 2-letter ISO Code (639-1)
           enum:
             - nl
         address:
@@ -9574,14 +10752,14 @@ components:
         country_iso:
           type: string
           description: |2
-              3 letter country code (ISO 3166-1)
+              3-letter country code (ISO 3166-1)
           enum:
             - NOR
             - SJM
         country_iso_2:
           type: string
           description: |2
-             2 letter country code (ISO 3166-1)
+             2-letter country code (ISO 3166-1)
           enum:
             - 'NO'
             - SJ
@@ -9602,7 +10780,7 @@ components:
           enum:
             - 'no'
           description: |
-            Language represented by 2 letter ISO Code (639-1)
+            Language represented by 2-letter ISO Code (639-1)
         address:
           type: string
           description: |
@@ -9769,7 +10947,7 @@ components:
         soknenummer:
           type: string
           description: |
-            Unique 8 digit identifier of a parish.
+            Unique 8-digit identifier of a parish.
 
             Can be empty string `""` if not present.
         soknenavn:
@@ -9787,7 +10965,7 @@ components:
         tettstednummer:
           type: string
           description: |
-            4 digit code for tettsted (urban settlement).
+            4-digit code for tettsted (urban settlement).
 
             Can be empty string `""` if not present.
         tettstednavn:
@@ -10105,13 +11283,13 @@ components:
         country_iso:
           type: string
           description: |2
-              3 letter country code (ISO 3166-1)
+              3-letter country code (ISO 3166-1)
           enum:
             - DNK
         country_iso_2:
           type: string
           description: |2
-             2 letter country code (ISO 3166-1)
+             2-letter country code (ISO 3166-1)
           enum:
             - DK
         address:
@@ -10136,7 +11314,7 @@ components:
           enum:
             - da
           description: |
-            Language represented by 2 letter ISO Code (639-1)
+            Language represented by 2-letter ISO Code (639-1)
         latitude:
           $ref: '#/components/schemas/Latitude'
         longitude:
@@ -10194,7 +11372,7 @@ components:
         vejkode:
           type: string
           description: |
-            Four digit street identifier.
+            Four-digit street identifier.
         vejnavn:
           type: string
           description: |
@@ -10328,7 +11506,7 @@ components:
         kommunekode:
           type: string
           description: |
-            Four digit identifier of the municipality in which the address is located.
+            Four-digit identifier of the municipality in which the address is located.
         kommunenavn:
           type: string
           description: |
@@ -10344,7 +11522,7 @@ components:
         regionskode:
           type: string
           description: |
-            Four digit identifier of the region in which the address is located.
+            Four-digit identifier of the region in which the address is located.
         regionsnavn:
           type: string
           description: |
@@ -10412,7 +11590,7 @@ components:
         retskredskode:
           type: string
           description: |
-            Four digit identifier of the judicial district in which the address is located.
+            Four-digit identifier of the judicial district in which the address is located.
         retskredsnavn:
           type: string
           description: |
@@ -10730,13 +11908,13 @@ components:
         country_iso:
           type: string
           description: |2
-              3 letter country code (ISO 3166-1)
+              3-letter country code (ISO 3166-1)
           enum:
             - CAN
         country_iso_2:
           type: string
           description: |2
-             2 letter country code (ISO 3166-1)
+             2-letter country code (ISO 3166-1)
           enum:
             - CA
         language:
@@ -10745,7 +11923,7 @@ components:
             - en
             - fr
           description: |
-            Language represented by 2 letter ISO Code (639-1)
+            Language represented by 2-letter ISO Code (639-1)
         address:
           type: string
           description: |
@@ -11095,13 +12273,13 @@ components:
         country_iso:
           type: string
           description: |2
-              3 letter country code (ISO 3166-1)
+              3-letter country code (ISO 3166-1)
           enum:
             - BEL
         country_iso_2:
           type: string
           description: |2
-             2 letter country code (ISO 3166-1)
+             2-letter country code (ISO 3166-1)
           enum:
             - BE
         language:
@@ -11111,7 +12289,7 @@ components:
             - fr
             - nl
           description: |
-            Language represented by 2 letter ISO Code (639-1)
+            Language represented by 2-letter ISO Code (639-1)
         address:
           type: string
           description: |
@@ -11373,19 +12551,19 @@ components:
         country_iso:
           type: string
           description: |2
-              3 letter country code (ISO 3166-1)
+              3-letter country code (ISO 3166-1)
           enum:
             - KOR
         country_iso_2:
           type: string
           description: |2
-             2 letter country code (ISO 3166-1)
+             2-letter country code (ISO 3166-1)
           enum:
             - KR
         language:
           type: string
           description: |
-            Language represented by 2 letter ISO Code (639-1)
+            Language represented by 2-letter ISO Code (639-1)
           enum:
             - ko
         address:
@@ -12120,13 +13298,13 @@ components:
         country_iso:
           type: string
           description: |2
-              3 letter country code (ISO 3166-1)
+              3-letter country code (ISO 3166-1)
           enum:
             - JPN
         country_iso_2:
           type: string
           description: |2
-             2 letter country code (ISO 3166-1)
+             2-letter country code (ISO 3166-1)
           enum:
             - JP
         language:
@@ -12135,7 +13313,7 @@ components:
             - ja
             - en
           description: |
-            Language represented by 2 letter ISO Code (639-1)
+            Language represented by 2-letter ISO Code (639-1)
         script:
           type: string
           description: |
@@ -12509,7 +13687,7 @@ components:
             - type: string
             - type: number
           description: |
-            Indicates whether the address range for this street contains even numbers, odd numbers, or both.
+            Indicates whether the address range for this street contains even numbers, odd numbers or both.
 
             Can be empty string `""` if not present.
         str_dsc:
@@ -13191,19 +14369,19 @@ components:
         country_iso:
           type: string
           description: |2
-              3 letter country code (ISO 3166-1)
+              3-letter country code (ISO 3166-1)
           enum:
             - AUT
         country_iso_2:
           type: string
           description: |2
-             2 letter country code (ISO 3166-1)
+             2-letter country code (ISO 3166-1)
           enum:
             - AT
         language:
           type: string
           description: |
-            Language represented by 2 letter ISO Code (639-1)
+            Language represented by 2-letter ISO Code (639-1)
           enum:
             - de
         address:
@@ -13554,13 +14732,13 @@ components:
         country_iso:
           type: string
           description: |2
-              3 letter country code (ISO 3166-1)
+              3-letter country code (ISO 3166-1)
           enum:
             - FRA
         country_iso_2:
           type: string
           description: |2
-             2 letter country code (ISO 3166-1)
+             2-letter country code (ISO 3166-1)
           enum:
             - FR
         language:
@@ -13568,7 +14746,7 @@ components:
           enum:
             - fr
           description: |
-            Language represented by 2 letter ISO Code (639-1)
+            Language represented by 2-letter ISO Code (639-1)
         address:
           type: string
           description: |
@@ -13579,7 +14757,7 @@ components:
           type: string
           nullable: true
           description: |
-            First address line (house number, suffix, and street name).
+            First address line (house number, suffix and street name).
 
             Can be `null` if not present.
         line_2:
@@ -13805,21 +14983,21 @@ components:
         country_iso:
           type: string
           description: |2
-              3 letter country code (ISO 3166-1)
+              3-letter country code (ISO 3166-1)
           enum:
             - CHE
             - LIE
         country_iso_2:
           type: string
           description: |2
-             2 letter country code (ISO 3166-1)
+             2-letter country code (ISO 3166-1)
           enum:
             - CH
             - LI
         language:
           type: string
           description: |
-            Language represented by 2 letter ISO Code (639-1)
+            Language represented by 2-letter ISO Code (639-1)
           enum:
             - de
             - fr
@@ -14200,7 +15378,7 @@ components:
           title: Unique Property Reference Number
           type: string
           description: |-
-            UPRN stands for Unique Property Reference Number and is maintained by the Ordnance Survey (OS). Local governments in the UK have allocated a unique number for each land or property.
+            UPRN stands for Unique Property Reference Number and is maintained by the Ordnance Survey (OS). Local governments in the UK have allocated a unique number for each piece of land or property.
 
             Up to 12 digits in length.
 
@@ -14208,7 +15386,7 @@ components:
 
             May not be available for a small number of Great Britain addresses due to longer update cycles for Ordnance Survey's AddressBase datasets. Returns empty string "" in these instances, as it does for addresses outside the UK.
 
-            Although UPRN takes an integer format, we encode and transmit this data as strings. As a 12-digit number, the UPRN can exceed the maximum safe integer `Number.MAX_SAFE_INTEGER` in most browsers causing this datapoint to be corrupted.
+            Although UPRN takes an integer format, we encode and transmit this data as strings. As a 12-digit number, the UPRN can exceed the maximum safe integer `Number.MAX_SAFE_INTEGER` in most browsers causing this data point to be corrupted.
 
             Take special care when storing UPRN. As a 12-digit identifier, you will need 64 bits to encode every possible UPRN value. This means applications like Excel will corrupt cells containing UPRN values.
         udprn:
@@ -14747,6 +15925,164 @@ components:
         postcode_type: S
         su_organisation_indicator: ''
         delivery_point_suffix: 1A
+    SerpCode:
+      title: Canada Validation Code
+      type: string
+      description: |
+        What validation changed or added when it matched a Canadian address against Canada Post data. An address can carry several codes, or none.
+
+        | Code | Meaning |
+        | --- | --- |
+        | `postal_code_assigned` | No postal code was submitted. The returned postal code was assigned from Canada Post data. |
+        | `postal_code_corrected` | The submitted postal code was wrong and has been replaced. |
+        | `municipality_changed` | The returned municipality differs from the one submitted. |
+        | `province_changed` | The returned province or territory differs from the one submitted. |
+        | `street_corrected` | The street did not match as submitted and has been standardised to the Canada Post form, for example a direction or street type moved or spelled out differently. |
+
+        A submitted value is compared without case, accents or spacing, so `Montréal` and `MONTREAL` are the same municipality. Values not submitted are never reported as changed, except the postal code, which is reported as assigned.
+
+        More codes may be added. Ignore codes you do not recognise.
+      enum:
+        - postal_code_assigned
+        - postal_code_corrected
+        - municipality_changed
+        - province_changed
+        - street_corrected
+    SerpAddress:
+      title: Canada Post Validated Address
+      description: |
+        A Canadian address matched against Canada Post address data, refreshed monthly.
+
+        Conventions:
+
+        - Returned only for a matched address. The record has no stable identifier.
+        - Values are upper case ASCII as Canada Post data spells them. Accents are not returned (`MONTREAL`), and French street types and directions come back in English form after the street name (`NOTRE-DAME ST E`).
+        - No field is null. A value not present is an empty string `""`.
+        - Validation corrects and assigns postal codes, but a matched address with a correct postal code can still carry the municipality as submitted.
+      type: object
+      required:
+        - dataset
+        - country
+        - country_iso
+        - country_iso_2
+        - address_line
+        - last_line
+        - municipality
+        - province_code
+        - postal_code
+        - civic_number
+        - unit_number
+        - street_name
+        - street_type
+        - street_direction
+        - codes
+      properties:
+        dataset:
+          type: string
+          description: Identifies the address as validated against Canada Post data
+          enum:
+            - serp
+        country:
+          type: string
+          description: |2
+              Full country names (ISO 3166)
+          enum:
+            - Canada
+        country_iso:
+          type: string
+          description: |2
+              3-letter country code (ISO 3166-1)
+          enum:
+            - CAN
+        country_iso_2:
+          type: string
+          description: |2
+             2-letter country code (ISO 3166-1)
+          enum:
+            - CA
+        address_line:
+          type: string
+          description: |
+            Standardised delivery address line: civic number and street (`100 QUEEN ST W`). A unit number submitted on the first address line stays on this line.
+
+            Can be empty string `""` if not present.
+        last_line:
+          type: string
+          description: |
+            Standardised last line: municipality, province code and postal code (`TORONTO ON M5H 2N2`).
+
+            Can be empty string `""` if not present.
+        municipality:
+          type: string
+          description: |
+            Municipality.
+
+            Can be empty string `""` if not present.
+        province_code:
+          type: string
+          description: |
+            Two letter province or territory code (`ON`).
+
+            Can be empty string `""` if not present.
+        postal_code:
+          type: string
+          description: |
+            Postal code, with a space between the forward sortation area and the local delivery unit (`M5H 2N2`).
+
+            Can be empty string `""` if not present.
+        civic_number:
+          type: string
+          description: |
+            Civic number.
+
+            Can be empty string `""` if not present.
+        unit_number:
+          type: string
+          description: |
+            Unit or suite number.
+
+            Can be empty string `""` if not present.
+        street_name:
+          type: string
+          description: |
+            Street name.
+
+            Can be empty string `""` if not present.
+        street_type:
+          type: string
+          description: |
+            Street type (`ST`, `AVE`).
+
+            Can be empty string `""` if not present.
+        street_direction:
+          type: string
+          description: |
+            Street direction following the street name (`W`).
+
+            Can be empty string `""` if not present.
+        codes:
+          type: array
+          description: |
+            What validation changed or added. Empty array `[]` when nothing changed.
+          items:
+            $ref: '#/components/schemas/SerpCode'
+      example:
+        dataset: serp
+        country: Canada
+        country_iso: CAN
+        country_iso_2: CA
+        address_line: 100 QUEEN ST W
+        last_line: TORONTO ON M5H 2N2
+        municipality: TORONTO
+        province_code: 'ON'
+        postal_code: M5H 2N2
+        civic_number: '100'
+        unit_number: ''
+        street_name: QUEEN
+        street_type: ST
+        street_direction: W
+        codes:
+          - postal_code_corrected
     NativeRecord:
       title: Native Record
       description: The raw dataset record backing an address, exactly as the dataset supplies it. One schema per dataset; `dataset` on the record says which.
@@ -14773,6 +16109,7 @@ components:
         - $ref: '#/components/schemas/BevAddress'
         - $ref: '#/components/schemas/BanAddress'
         - $ref: '#/components/schemas/SwtAddress'
+        - $ref: '#/components/schemas/SerpAddress'
     Address:
       title: Address
       description: |-
@@ -14942,7 +16279,7 @@ components:
           title: Unique Property Reference Number
           type: string
           description: |-
-            UPRN stands for Unique Property Reference Number and is maintained by the Ordnance Survey (OS). Local governments in the UK have allocated a unique number for each land or property.
+            UPRN stands for Unique Property Reference Number and is maintained by the Ordnance Survey (OS). Local governments in the UK have allocated a unique number for each piece of land or property.
 
             Up to 12 digits in length.
 
@@ -14950,7 +16287,7 @@ components:
 
             May not be available for a small number of Great Britain addresses due to longer update cycles for Ordnance Survey's AddressBase datasets. Returns empty string "" in these instances, as it does for addresses outside the UK.
 
-            Although UPRN takes an integer format, we encode and transmit this data as strings. As a 12-digit number, the UPRN can exceed the maximum safe integer `Number.MAX_SAFE_INTEGER` in most browsers causing this datapoint to be corrupted.
+            Although UPRN takes an integer format, we encode and transmit this data as strings. As a 12-digit number, the UPRN can exceed the maximum safe integer `Number.MAX_SAFE_INTEGER` in most browsers causing this data point to be corrupted.
 
             Take special care when storing UPRN. As a 12-digit identifier, you will need 64 bits to encode every possible UPRN value. This means applications like Excel will corrupt cells containing UPRN values.
         udprn:
@@ -15161,16 +16498,16 @@ components:
           iso_3:
             type: string
             example: USA
-            description: 3 letter ISO code
+            description: 3-letter ISO code
           iso_2:
             type: string
             example: US
-            description: 2 letter ISO code
+            description: 2-letter ISO code
           description:
             type: string
             example: United States
             description: |
-              Country descriptor to show in Address Finder
+              Country descriptor to show in an address autocomplete widget
           emoji:
             type: string
             description: Emoji text icon
@@ -15376,6 +16713,7 @@ components:
         - swt
         - gbrcleanse
         - uspscleanse
+        - serp
       properties:
         paf:
           type: boolean
@@ -15528,9 +16866,13 @@ components:
           type: boolean
           description: US CASS Cleanse
           example: true
+        serp:
+          type: boolean
+          description: 'Canada: address validation against Canada Post data'
+          example: true
     ApiKeyAutomatedTopup:
       title: API Key Automated Topup
-      description: Automated topup status
+      description: Automated top-up status
       type: object
       required:
         - enabled
@@ -15903,6 +17245,10 @@ components:
               type: boolean
               description: US CASS Cleanse
               example: true
+            serp:
+              type: boolean
+              description: 'Canada: address validation against Canada Post data'
+              example: true
     KeyUsageResult:
       title: Key Usage
       type: object
@@ -15979,21 +17325,21 @@ components:
       properties:
         query:
           type: string
-          description: Originally submitted query
+          description: The address searched, which is your query with any `postcode`, `post_town` or `county` from the request appended
         match:
-          description: Nearest matching address
+          description: The nearest address. Weak or nonsense input still returns one, so check `confidence` and `fit` before using it
           allOf:
             - $ref: '#/components/schemas/Address'
         count:
           type: integer
           description: |
-            The number of addresses we matched to the input. We return the closest match by default.
+            The number of candidate addresses the search considered, up to 10. Cleanse returns the closest one.
           maximum: 10
           minimum: 0
         fit:
           type: number
           description: |
-            A score represented as a number between 1 and 0. Fit compares the address elements present in your query against the matching address elements. It does not incorporate elements you have not presented in the score. Fit and `confidence` are usually equal. Base decisions on `confidence`.
+            The share of your input found in the matched address, from 0 to 1. Words the address does not explain lower it, so a wrong address scores a low fit. Elements you leave out do not lower it. Read it alongside `confidence`: a correct address given with little detail and a wrong address can have similar confidence, but the wrong one has the lower fit.
           maximum: 1
           minimum: 0
         confidence:
@@ -16001,10 +17347,11 @@ components:
           maximum: 1
           minimum: 0
           description: |
-            A confidence score represented as a number between 1 and 0. 1 indicates a full match. 0 indicates no complete matching elements.
+            The share of the matched address that your input confirms, from 0 to 1. Each incorrect, missing or misspelt element lowers it, so an input without a postcode or post town scores lower even when the address is right. It is also lowered when another address matches the input nearly as well. 0 means no element of the matched address appears in the input: the address is a guess, but it is still returned and still costs a lookup.
         organisation_match:
           type: string
-          description: Match indicator for the organisation
+          description: |
+            How closely the organisation of the matched address appears in the input. FULL: appears in the input in full. PARTIAL: appears with small differences, such as an abbreviation or a typo. INCORRECT: only a trace appears in the input. MISSING: does not appear in the input. NA: the matched address has no such element.
           enum:
             - FULL
             - PARTIAL
@@ -16013,7 +17360,8 @@ components:
             - NA
         premise_match:
           type: string
-          description: Match indicator for the premise
+          description: |
+            How closely the premise of the matched address appears in the input. FULL: appears in the input in full. PARTIAL: appears with small differences, such as an abbreviation or a typo. INCORRECT: only a trace appears in the input. MISSING: does not appear in the input. NA: the matched address has no such element.
           enum:
             - FULL
             - PARTIAL
@@ -16022,7 +17370,8 @@ components:
             - NA
         postcode_match:
           type: string
-          description: Match indicator for the postcode
+          description: |
+            How closely the postcode of the matched address appears in the input. FULL: appears in the input in full. PARTIAL: appears with small differences, such as an abbreviation or a typo. INCORRECT: only a trace appears in the input. MISSING: does not appear in the input. NA: the matched address has no such element.
           enum:
             - FULL
             - PARTIAL
@@ -16031,7 +17380,8 @@ components:
             - NA
         thoroughfare_match:
           type: string
-          description: Match indicator for the street
+          description: |
+            How closely the street of the matched address appears in the input. FULL: appears in the input in full. PARTIAL: appears with small differences, such as an abbreviation or a typo. INCORRECT: only a trace appears in the input. MISSING: does not appear in the input. NA: the matched address has no such element.
           enum:
             - FULL
             - PARTIAL
@@ -16040,7 +17390,8 @@ components:
             - NA
         locality_match:
           type: string
-          description: Match indicator for the locality
+          description: |
+            How closely the locality of the matched address appears in the input. FULL: appears in the input in full. PARTIAL: appears with small differences, such as an abbreviation or a typo. INCORRECT: only a trace appears in the input. MISSING: does not appear in the input. NA: the matched address has no such element.
           enum:
             - FULL
             - PARTIAL
@@ -16049,7 +17400,8 @@ components:
             - NA
         post_town_match:
           type: string
-          description: Match indicator for the post_town
+          description: |
+            How closely the post town of the matched address appears in the input. FULL: appears in the input in full. PARTIAL: appears with small differences, such as an abbreviation or a typo. INCORRECT: only a trace appears in the input. MISSING: does not appear in the input. NA: the matched address has no such element.
           enum:
             - FULL
             - PARTIAL
@@ -16059,6 +17411,7 @@ components:
     GbrCleanseNoMatch:
       type: object
       title: No Address Match
+      description: Returned only when the input is too short to search or the search finds no candidate. Free. Weak input usually returns an Address Match with low scores instead.
       required:
         - query
         - match
@@ -16074,58 +17427,58 @@ components:
       properties:
         query:
           type: string
-          description: Originally submitted query
+          description: Always an empty string on a no-match
         match:
-          description: Nearest matching address
+          description: Always null. The input was too short to search or the search found no candidate
           type: object
           nullable: true
           enum:
             - null
         count:
           type: integer
-          description: ''
+          description: Always 0
           enum:
             - 0
         fit:
           type: number
           format: float
-          description: ''
+          description: Always 0
           enum:
             - 0
         confidence:
           type: number
           format: float
-          description: ''
+          description: Always 0
           enum:
             - 0
         organisation_match:
           type: string
-          description: ''
+          description: Always NO_MATCH
           enum:
             - NO_MATCH
         premise_match:
           type: string
-          description: ''
+          description: Always NO_MATCH
           enum:
             - NO_MATCH
         postcode_match:
           type: string
-          description: ''
+          description: Always NO_MATCH
           enum:
             - NO_MATCH
         thoroughfare_match:
           type: string
-          description: ''
+          description: Always NO_MATCH
           enum:
             - NO_MATCH
         locality_match:
           type: string
-          description: ''
+          description: Always NO_MATCH
           enum:
             - NO_MATCH
         post_town_match:
           type: string
-          description: ''
+          description: Always NO_MATCH
           enum:
             - NO_MATCH
     CleanseResponse:
@@ -16344,7 +17697,7 @@ components:
       title: Country
       type: string
       description: |2
-          3 letter country code (ISO 3166-1)
+          3-letter country code (ISO 3166-1)
       example: GBR
     PlaceSuggestion:
       title: Place Suggestion
@@ -16472,7 +17825,7 @@ components:
         feature_class:
           type: string
           description: |-
-            GeoNames single letter feature class (http://www.geonames.org/export/codes.html). Only two are indexed
+            GeoNames single-letter feature class (http://www.geonames.org/export/codes.html). Only two are indexed
 
               - `A` Country, state, region
               - `P` City, village
@@ -16486,12 +17839,12 @@ components:
           maxLength: 10
         country_code:
           type: string
-          description: 2 letter ISO country code. Empty string if not available
+          description: 2-letter ISO country code. Empty string if not available
           minLength: 0
           maxLength: 2
         country_iso:
           type: string
-          description: 3 letter ISO country code derived from `country_code`. Empty string if the country cannot be resolved
+          description: 3-letter ISO country code derived from `country_code`. Empty string if the country cannot be resolved
           minLength: 0
           maxLength: 3
         cc2:
@@ -16499,7 +17852,7 @@ components:
           description: List of other country codes mapping to this place
           items:
             type: string
-            description: 2 letter ISO country code
+            description: 2-letter ISO country code
             minLength: 2
             maxLength: 2
         admin1_name:
@@ -16540,7 +17893,7 @@ components:
           maxLength: 143
         population:
           type: string
-          description: Population at place. Represented as a string as it can be larger than a 32 bit integer
+          description: Population at place. Represented as a string as it can be larger than a 32-bit integer
         elevation:
           type: integer
           format: int32
@@ -16718,7 +18071,7 @@ components:
         name:
           type: string
           example: Qwerty Widgets Limited
-          description: Licensee individual or organisation name
+          description: Licensee individual or company name
         address:
           example: 12 High Street, Manchester
           type: string
@@ -16803,7 +18156,7 @@ components:
         name:
           type: string
           example: Qwerty Widgets Limited
-          description: Licensee individual or organisation name
+          description: Licensee individual or company name
         address:
           example: 12 High Street, Manchester
           type: string
@@ -16854,6 +18207,42 @@ components:
           type: string
           enum:
             - Success
+    LicenseeUpdate:
+      title: Licensee Update
+      description: Licensee fields that can be changed after creation. The name is fixed at creation
+      type: object
+      properties:
+        address:
+          example: 12 High Street, Manchester
+          type: string
+          description: Licensee's first, second and third line address as well as post town concatenated by commas
+        postcode:
+          example: BR8 7RE
+          type: string
+          description: Licensee's postcode
+        whitelist:
+          type: array
+          items:
+            type: string
+            example: https://www.example.com
+          description: |-
+            A list of allowed URLs. An empty list disables the check.
+
+            A request is allowed when its `Origin` or `Referer` header matches an entry. Use one of these formats:
+
+            - `https://www.example.com` allows one site. Scheme and host must match
+            - `*.example.com` allows the domain and all its subdomains
+        daily:
+          type: object
+          properties:
+            limit:
+              example: 10000
+              x-nullable: true
+              nullable: true
+              minimum: 0
+              format: int32
+              type: number
+              description: The maximum number of lookups this licensee can perform in a day. `null` indicates the limit is not active
     Config:
       title: Config Object
       type: object
@@ -16998,6 +18387,7 @@ components:
         - suggestions
       properties:
         result:
+          description: '`not_deliverable` when the address was found not to accept email, otherwise `deliverable`. Agrees with `deliverable`'
           type: string
           enum:
             - deliverable
@@ -17013,7 +18403,7 @@ components:
           description: Returns `true` if the email originates from a free service like Outlook or Gmail.
         role:
           type: boolean
-          description: Returns `true` if email address represents an organisational role like `admin`, `support`, `postmaster` etc
+          description: Returns `true` if the address belongs to a role rather than a person, such as `admin`, `support` or `postmaster`
         catchall:
           type: boolean
           description: Returns `true` if this domain accepts all emails regardless of username
@@ -17037,6 +18427,7 @@ components:
         - suggestions
       properties:
         result:
+          description: '`unknown`: the address could not be checked. Every other field is null and `suggestions` is empty'
           type: string
           enum:
             - unknown
@@ -17166,6 +18557,7 @@ components:
         - original_carrier
       properties:
         valid:
+          description: '`true`: the number is a valid phone number, described by the other fields'
           type: boolean
           enum:
             - true
@@ -17178,11 +18570,11 @@ components:
           type: string
           example: +44 7700 900000
         iso_country:
-          description: Country code in 3 letter ISO format
+          description: Country code in 3-letter ISO format
           type: string
           example: GBR
         iso_country_2:
-          description: Country code in 2 letter ISO format
+          description: Country code in 2-letter ISO format
           type: string
           example: GB
         country:
@@ -17207,6 +18599,7 @@ components:
         - country
       properties:
         valid:
+          description: '`false`: the number cannot be parsed or is not a valid phone number. Every other field is null'
           type: boolean
           enum:
             - false
@@ -17225,14 +18618,14 @@ components:
           enum:
             - null
         iso_country:
-          description: Country code in 3 letter ISO format
+          description: Country code in 3-letter ISO format
           x-nullable: true
           nullable: true
           type: string
           enum:
             - null
         iso_country_2:
-          description: Country code in 2 letter ISO format
+          description: Country code in 2-letter ISO format
           x-nullable: true
           nullable: true
           type: string
@@ -17314,6 +18707,7 @@ x-tagGroups:
       - gnaf_address
       - fodbosa_address
       - cannar_address
+      - serp_address
       - sdfi_address
       - ban_address
       - upujp_address

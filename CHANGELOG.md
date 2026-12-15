@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.4.0 (2026-12-15)
+
+### Minor Changes
+
+- C# code samples on every operation, using the `IdealPostcodes` NuGet package
+- Rust code samples on every operation, using the `ideal-postcodes` crate
+- Go code samples send typed request bodies for key details and licensees
+- Canadian SERP records: `SerpAddress` in the native record union, the `serp` dataset and its key flag
+- `LicenseeUpdate` request body for updating a licensee, without `name`: a licensee's name is fixed at creation
+
 ## 5.3.0 (2026-12-04)
 
 ### Minor Changes

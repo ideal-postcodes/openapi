@@ -25,7 +25,7 @@ export interface paths {
          *
          *     An unfound postcode costs no lookup. A postcode that returns addresses costs one.
          *
-         *     ## Postcode Not Found
+         *     ## Postcode not found
          *
          *     Invalid postcodes do not affect your lookup balance. The API returns a `404` response with this body:
          *
@@ -53,7 +53,7 @@ export interface paths {
          *
          *     With Multiple Residence on your key, each household in a shared building is its own row after the building's PAF row. The rows share the building's `udprn` and usually its `uprn`, and differ by `umprn`. Key each row on `umprn` where it is set, not `udprn`.
          *
-         *     ## Welsh Addresses
+         *     ## Welsh addresses
          *
          *     With PAF Welsh on your key, a premise in Wales that has a Welsh address appears twice: once in English and once in Welsh (e.g. post town `Newport` and `Casnewydd`). The two rows share `udprn` and `uprn`. `language` tells them apart (`en` or `cy`). Keep one row per `udprn` and `language` pair, or filter on the language you need.
          */
@@ -79,7 +79,7 @@ export interface paths {
          *
          *     Storing the UDPRN lets you retrieve the most recent information for an address, and test whether an address has been deleted.
          *
-         *     UDPRNs are an eight-digit unique numeric code (e.g. `25962203`) for any premise on the Postcode Address File, Royal Mail's database of UK addresses. The API searches PAF first, then Not Yet Built if your key is licensed for it. A UDPRN on neither dataset returns `404`.
+         *     UDPRNs are eight-digit unique numeric codes (e.g. `25962203`) for premises on the Postcode Address File, Royal Mail's database of UK addresses. The API searches PAF first, then Not Yet Built if your key is licensed for it. A UDPRN on neither dataset returns `404`.
          *
          *     Each address returned costs a lookup.
          *
@@ -114,7 +114,7 @@ export interface paths {
          * Retrieve by UMPRN
          * @description Returns the address for a multiple occupancy household, identified by its UMPRN (Multiple Residence Unique ID).
          *
-         *     UMPRNs are a unique numeric code for any Multiple Residence household on the optional Multiple Residence dataset. Your key needs that dataset enabled. Without it, and for any UMPRN we cannot find, the API returns `404`.
+         *     UMPRNs are unique numeric codes for Multiple Residence households on the optional Multiple Residence dataset. Your key needs that dataset enabled. Without it, and for any UMPRN we cannot find, the API returns `404`.
          *
          *     ## Pricing
          *
@@ -149,9 +149,9 @@ export interface paths {
         };
         /**
          * Availability
-         * @description Returns public information on an API Key: whether it can be used right now (`available`), the search contexts the key is licensed for (`contexts`) and the context that best matches the caller's IP address (`context`).
+         * @description Returns whether an API key can be used now, the search contexts it is licensed for and the context that best matches the caller's IP address. The response reports these as `available`, `contexts` and `context`.
          *
-         *     The endpoint accepts API Keys (beginning `ak_`) and sub-licensed keys (beginning `sl_`), and needs no Management Key.
+         *     The endpoint accepts API keys (beginning `ak_`) and sub-licensed keys (beginning `sl_`), and needs no Management Key.
          *
          *     A key that exists but cannot be used, because it has no lookups left or has breached a limit, returns `200` with `"available": false`. An unknown or malformed key returns an error.
          *
@@ -231,7 +231,7 @@ export interface paths {
          *
          *     The `Content-Type` returned is CSV (text/csv). For a non-200 response it reverts to JSON, with the error code and message in the body.
          *
-         *     ## CSV Format
+         *     ## CSV format
          *
          *     The CSV has no header row. Columns, in order:
          *
@@ -247,7 +247,7 @@ export interface paths {
          *
          *     The source IP column carries the address forwarded in the `IDPC-Source-IP` header. It is only recorded for keys with IP address forwarding enabled, and only when the header holds a valid IP address. It is empty otherwise.
          *
-         *     ## Data Redaction
+         *     ## Data redaction
          *
          *     We redact Personally Identifiable Information (PII) in your usage log (including IP, source IP, search term and URL data) weekly.
          *
@@ -275,23 +275,60 @@ export interface paths {
         put?: never;
         /**
          * Cleanse Address
-         * @description Returns the closest matching address for a freeform address input, with Match Level indicators describing how closely each element of the suggested address matches the input. The more impaired the input address, the harder it is to cleanse.
+         * @description Returns the closest match for a freeform address, with match levels for each element. The more impaired the input, the harder it is to cleanse.
          *
-         *     A cleanse that returns a match costs a lookup. A no-match response is free.
+         *     ## Match or no match
+         *
+         *     Cleanse returns the nearest address whenever its search finds any candidate at all. Weak or nonsense input therefore usually comes back as an address in `match` with a low `confidence` and `fit` and its match levels at `MISSING`, not as a no-match. Decide whether a result is usable from its scores, not from its shape.
+         *
+         *     A no-match has `match` set to null, `count`, `fit` and `confidence` at 0 and every match level at `NO_MATCH`. It is returned only when the input is too short to search or the search finds no candidate.
+         *
+         *     ## Cost
+         *
+         *     A response with an address in `match` costs a lookup, whatever its `confidence`. A no-match is free.
          *
          *     ## Countries
          *
          *     Cleanse defaults to the UK. Pass `context` with an ISO 3166-1 alpha-3 country code to cleanse an address elsewhere, e.g. `context=USA` or `context=FRA`. The address datasets your key is licensed for decide which countries it can cleanse.
          *
+         *     In Canada (`context=CAN`), cleanse is SERP certified under Canada Post's Software Evaluation and Recognition Program: a key with `serp` enabled cleanses against Canada Post address data, and `match.native` carries the validation record. Without it, Canada cleanses against the National Address Register (NAR).
+         *
          *     The response shape is the same for every country: a standardised address in `match`, the raw source record in `match.native` and the same confidence, fit and Match Level indicators. The Match Levels and confidence score are at their most discriminating for the UK, where cleanse runs against purpose-built indexes; elsewhere they are computed from the country's address dataset.
          *
-         *     ## Confidence Score
+         *     ## Confidence score
          *
-         *     Each incorrect, missing or misspelt element subtracts from the overall confidence score.
+         *     Two scores, each from 0 to 1, describe a match from opposite sides:
          *
-         *     ### Deciding on an Acceptable Confidence Score Threshold
+         *     - `confidence` is the share of the matched address that your input confirms. Each incorrect, missing or misspelt element lowers it, so an input without a postcode or post town scores lower even when the address is right. It is also lowered when another address matches the input nearly as well.
+         *     - `fit` is the share of your input found in the matched address. Words the address does not explain lower it, so a wrong address scores a low fit.
          *
-         *     Inputs differ widely between address cleanse projects. Within a project, though, they tend to repeat the same errors. Some datasets are keyed in by hand and prone to typos. Others have a persistently missing datapoint such as organisation name or postcode. There is no absolute Confidence Score threshold. Set the acceptable score project by project, based on the systematic errors in the data and your business goals.
+         *     `count` is the number of candidate addresses the search considered, up to 10.
+         *
+         *     Each element of the matched address also gets a Match Level:
+         *
+         *     | Level | Meaning |
+         *     | --- | --- |
+         *     | `FULL` | The element appears in the input in full |
+         *     | `PARTIAL` | The element appears in the input with small differences, such as an abbreviation or a typo |
+         *     | `INCORRECT` | Only a trace of the element appears in the input. Words that happen to share a few letters with the element can produce this, even when the input has no such element |
+         *     | `MISSING` | The element does not appear in the input |
+         *     | `NA` | The matched address has no such element, such as an organisation on a residential address |
+         *     | `NO_MATCH` | Returned only on a no-match |
+         *
+         *     Typical UK results:
+         *
+         *     | Input | `confidence` | `fit` |
+         *     | --- | --- | --- |
+         *     | Full address with postcode (`9 Malyons Road, Hextable, BR8 7RE`) | 0.82 | 1 |
+         *     | Correct address without postcode or post town (`9 malyons rd hextable`) | 0.49 | 0.89 |
+         *     | Address that does not exist (`Flat 2, 1 Nowhere Lane, Atlantis AT1 1AA`) | 0.24 | 0.47 |
+         *     | Nonsense (`asdf qwerty`) | 0 | 0 |
+         *
+         *     ### Choosing a confidence score threshold
+         *
+         *     Confidence alone does not separate a wrong address from a correct one given with little detail: both can score around 0.2 to 0.3. Read `fit` alongside it. A reasonable starting rule is to accept a match when `fit` is at least 0.8 and `confidence` is at least 0.2, then tune both against your own data.
+         *
+         *     Inputs differ widely between address cleanse projects. Within a project, though, they tend to repeat the same errors. Some datasets are keyed in by hand and prone to typos. Others have a persistently missing data point such as organisation name or postcode. There is no absolute threshold. Set it project by project, based on the systematic errors in the data and your business goals.
          *
          *     To set a threshold, load a subset of the dataset into a spreadsheet application like Excel and sort on the score. Scrolling from top to bottom shows matches from best to worst. As you reach the lower quality searches you can judge roughly:
          *
@@ -318,18 +355,14 @@ export interface paths {
          * Find Address
          * @description Returns address suggestions for a partial address, ordered by relevance. Use it to power real-time address autofill.
          *
-         *     Consider our address autocomplete JavaScript libraries, which add address lookup to a form without calling this API directly.
+         *     To add address autocomplete to a form without calling this API directly, use [Address Finder](https://docs.ideal-postcodes.co.uk/docs/address-finder).
          *
-         *     ## API Usage
+         *     ## API usage
          *
-         *     Implementing our Address Autocomplete API involves:
+         *     Address autocomplete takes two requests:
          *
-         *     1. Fetch address suggestions with `/autocomplete/addresses`
-         *     2. Acquire the complete address using the ID from the suggestion
-         *
-         *     Step 2 decrements your lookup balance.
-         *
-         *     Step 1 does not draw on your balance, but it is meant to be followed by Step 2. We rate limit and then suspend integrations that repeatedly fetch suggestions without resolving any.
+         *     1. Fetch address suggestions as the user types, with this request
+         *     2. Pass the `id` of the suggestion the user picks to Resolve Address for the complete address
          *
          *     ## Context
          *
@@ -337,17 +370,17 @@ export interface paths {
          *
          *     Querying a full postcode within a supported context returns the entire address list for that postcode.
          *
-         *     ## Query Filters
+         *     ## Query filters
          *
-         *     Refine results with filter parameters, e.g. `postcode=sw1a2aa` restricts results to postcode `SW1A 2AA`.
+         *     Refine results with filter parameters. For example, a `postcode` filter of `sw1a2aa` restricts results to postcode `SW1A 2AA`.
          *
-         *     UK filter values ignore case. Postcode and post town filters also ignore spaces, so `postcode=sw1a2aa` and `postcode=SW1A 2AA` are the same filter. Stripping spaces can change the meaning of a partial value: `postcode_outward=TA1 2` is read as `TA12`, a different district. Send whole outward codes, sectors and postcodes.
+         *     UK filter values ignore case. Postcode and post town filters also ignore spaces, so `postcode` values `sw1a2aa` and `SW1A 2AA` are the same filter. Stripping spaces can change the meaning of a partial value: a `postcode_outward` of `TA1 2` is read as `TA12`, a different district. Send whole outward codes, sectors and postcodes.
          *
          *     For UK addresses, filter by town with `post_town` and by postcode with `postcode`, rather than `city` and `postal_code`.
          *
-         *     To apply multiple filter terms, use a comma-separated list, e.g. `postcode_outward=e1,e2,e3` combines result sets for E1, E2 and E3. Unless otherwise specified, all filters support multiple terms.
+         *     To apply multiple terms to one filter, pass a comma-separated list. For example, a `postcode_outward` of `e1,e2,e3` combines the result sets for E1, E2 and E3. Unless otherwise specified, all filters support multiple terms.
          *
-         *     Filters combine with `AND` logic, for instance `su_organisation_indicator=Y&postcode_area=n`. The maximum is **8** filter terms.
+         *     Different filters combine with `AND` logic: `su_organisation_indicator` set to `Y` with `postcode_area` set to `n` returns small user organisations in the N postcode area only. The maximum is **8** filter terms.
          *
          *     The API does not check filter names or values:
          *
@@ -356,11 +389,19 @@ export interface paths {
          *
          *     Neither returns an error or affects your lookup balance. Check parameter names against this reference, and treat an empty `hits` list after filtering as a possible bad value, not proof that no address exists.
          *
-         *     ## Address Bias
+         *     ## Address bias
          *
-         *     Preface bias searches with `bias_` to boost certain address results. Unlike filters, biasing allows unmatched addresses to appear with lower priority.
+         *     Bias parameters carry the `bias_` prefix and favour addresses rather than restricting the set. For example, set `bias_postcode_area` to `SW,SE` to favour addresses in the `SW` and `SE` postcode areas.
          *
-         *     For example, use `bias_postcode_area=SW,SE` to favour addresses in the `SW` and `SE` postcode areas. An unrecognised bias name or a value that matches nothing has no effect and returns no error, so a misspelt bias looks like a bias that did nothing.
+         *     A bias adds a fixed amount to the relevance of each matching address:
+         *
+         *     - It reorders addresses that match the query about equally well. For `downing street`, a `bias_post_town` of `Preston` brings the Preston addresses to the top
+         *     - It does not lift an address above others that match the query more closely. For `10 downing street`, a `bias_post_town` of `London` still ranks the London address, which also carries an organisation name, below closer matches in other towns
+         *     - It never adds an address that does not match the query
+         *
+         *     When results must come from an area, use a filter such as `post_town` or `postcode_area` instead.
+         *
+         *     An unrecognised bias name or a value that matches nothing has no effect and returns no error, so a misspelt bias looks like a bias that did nothing.
          *
          *     For UK addresses, bias by town with `bias_post_town`. `bias_city` applies to other countries only.
          *
@@ -370,17 +411,21 @@ export interface paths {
          *
          *     `limit` defaults to 10 and is capped at 100. A query that is a full UK postcode returns every address at that postcode, up to 100, whatever `limit` says.
          *
-         *     Hits are ordered by relevance but carry no score, and the API returns its closest matches even for an unlikely query. A hit is a candidate, not a confirmed match. To check whether an address exists, send it to `POST /cleanse/addresses`, which returns a match with a confidence score or no match.
+         *     Hits are ordered by relevance but carry no score, and the API returns its closest matches even for an unlikely query. A hit is a candidate, not a confirmed match. To check whether an address exists, send it to Cleanse Address, which returns a match with a confidence score or no match.
          *
-         *     ## Suggestion Format
+         *     Hits that match the query about equally well have no fixed order. Identical requests may return them in a different order, and a smaller `limit` is not the start of a larger one: for `10 downing street`, the top hit at a `limit` of 5 is missing at a `limit` of 3. Request the number of suggestions you show, and do not rely on position among close matches.
+         *
+         *     ## Suggestion format
          *
          *     The suggestion format is subject to change. We recommend using the suggestion as-is to avoid integration issues.
          *
-         *     ## Rate Limiting and Cost
+         *     ## Rate limiting and cost
          *
          *     The default rate limit is 3,000 requests per 5 minutes, counted per key and IP address. The `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` headers report where you stand.
          *
-         *     Autocomplete API usage does not impact your balance, but resolving a suggestion to a full address requires a paid request. Autocomplete requests without subsequent paid requests may lead to rate limiting or suspension.
+         *     Suggestions do not draw on your lookup balance. Resolving a suggestion to a full address costs a lookup.
+         *
+         *     Suggestions are meant to be followed by a resolve. We rate limit and then suspend integrations that repeatedly fetch suggestions without resolving any.
          */
         get: operations["FindAddress"];
         put?: never;
@@ -436,7 +481,7 @@ export interface paths {
          *
          *     A request that returns at least one address costs a lookup. Empty result sets are free.
          *
-         *     ## Reverse Geocoding
+         *     ## Reverse geocoding
          *
          *     Return the addresses around a point with the `lon` and `lat` parameters. The search radius is 100m and the API sorts addresses by distance from the point.
          *
@@ -444,15 +489,15 @@ export interface paths {
          *
          *     Narrow your results with filter parameters that correspond with an address attribute.
          *
-         *     For instance, `postcode=sw1a2aa` restricts results to postcode `SW1A 2AA`.
+         *     For instance, a `postcode` filter of `sw1a2aa` restricts results to postcode `SW1A 2AA`.
          *
-         *     If a filter term is invalid, e.g. `postcode=SW1A2AAA`, the API returns an empty result set and charges no lookup.
+         *     If a filter term is invalid, such as a `postcode` of `SW1A2AAA`, the API returns an empty result set and charges no lookup.
          *
-         *     You can also scope using multiple terms for the same filter with a comma-separated list of terms. E.g. Restrict results to E1, E2 and E3 outward codes: `postcode_outward=e1,e2,e3`. Multiple terms are `OR`'ed, i.e. the matching result sets are combined.
+         *     You can also scope using multiple terms for the same filter with a comma-separated list of terms. For example, a `postcode_outward` of `e1,e2,e3` restricts results to the E1, E2 and E3 outward codes. Multiple terms are `OR`'ed, i.e. the matching result sets are combined.
          *
          *     All filters can accept multiple terms unless stated otherwise below.
          *
-         *     Multiple filters can also be combined. E.g. Restrict results to small user organisations in the N postcode area: `su_organisation_indicator=Y&postcode_area=n`. Multiple filters are `AND`'ed, i.e. each additional filter narrows the result set.
+         *     Multiple filters can also be combined. For example, `su_organisation_indicator` set to `Y` with `postcode_area` set to `n` restricts results to small user organisations in the N postcode area. Multiple filters are `AND`'ed, i.e. each additional filter narrows the result set.
          *
          *     A combined maximum of 8 terms is allowed across all filters.
          *
@@ -462,25 +507,25 @@ export interface paths {
          *
          *     Biased searches, unlike filtered searches, still allow unmatched addresses to appear. They rank lower.
          *
-         *     For instance, you can boost addresses with postcode areas `SW` and `SE` by appending `bias_postcode_area=SW,SE`.
+         *     For instance, you can boost addresses in postcode areas `SW` and `SE` by setting `bias_postcode_area` to `SW,SE`.
          *
-         *     If a bias term is invalid, e.g. `bias_postcode=SW1A2AAA`, no bias is applied.
+         *     If a bias term is invalid, such as a `bias_postcode` of `SW1A2AAA`, no bias is applied.
          *
-         *     You may scope using multiple terms for the same bias with a comma-separated list of terms. E.g. Prefer results in the `E1`, `E2` and `E3` outward codes: `bias_postcode_outward=e1,e2,e3`.
+         *     You may scope using multiple terms for the same bias with a comma-separated list of terms. For example, a `bias_postcode_outward` of `e1,e2,e3` prefers results in the `E1`, `E2` and `E3` outward codes.
          *
          *     All biases can accept multiple terms unless stated otherwise below.
          *
          *     A combined maximum of 5 terms is allowed across all biases.
          *
-         *     ## Search by Postcode and Building Name or Number
+         *     ## Search by postcode and building name or number
          *
-         *     Search by postcode and building attribute with the postcode filter and query argument. E.g. For "SW1A 2AA Prime Minister" `/v1/addresses?postcode=sw1a2aa&q=prime minister`.
+         *     Search by postcode and building attribute with the `postcode` filter and the query. For example, to find "SW1A 2AA Prime Minister", set `postcode` to `sw1a2aa` and the query to `prime minister`.
          *
          *     Using a filter means a postcode mismatch returns no results and costs no lookup.
          *
          *     ### Search by UPRN
          *
-         *     Search by UPRN using the `uprn` filter and excluding the query argument. E.g. `/v1/addresses?uprn=100`.
+         *     Search by UPRN with the `uprn` filter and no query. For example, set `uprn` to `100`.
          */
         get: operations["Addresses"];
         put?: never;
@@ -500,9 +545,9 @@ export interface paths {
         };
         /**
          * Find Place
-         * @description Returns place suggestions for a query, ranked by relevance. Places cover countries, administrative areas, capitals and other administrative seats.
+         * @description Returns place suggestions for a query, ranked by relevance. Places cover countries, administrative areas at every level (such as states, counties and districts), capitals and towns that are the seat of an administrative area. Other towns and villages are not covered, nor are districts within a town or city: a county seat matches, a district inside it does not. Historical places are excluded.
          *
-         *     ## Implementing Place Autocomplete
+         *     ## Implementing place autocomplete
          *
          *     Retrieving a full place takes two requests:
          *
@@ -511,7 +556,7 @@ export interface paths {
          *
          *     A query returns at most 10 suggestions. An empty query returns an empty result set. Show users the `descriptive_name`. The API drops suggestions that share one, so each name in a response identifies a single place.
          *
-         *     ## Rate Limiting and Cost
+         *     ## Rate limiting and cost
          *
          *     The rate limit is 3,000 requests per 5 minutes.
          *
@@ -655,7 +700,7 @@ export interface paths {
         };
         /**
          * Retrieve
-         * @description Returns a configuration by name. This request needs no `user_token`, so a browser integration can read its own configuration at runtime.
+         * @description Returns a configuration by name. This request needs no Management Key, so a browser integration can read its own configuration at runtime.
          */
         get: operations["RetrieveConfig"];
         put?: never;
@@ -685,11 +730,11 @@ export interface paths {
          * Email Validation
          * @description Validates an email address and reports whether it is deliverable.
          *
-         *     Requires an API Key licensed for email validation. A query over 320 characters is rejected.
+         *     Requires an API key licensed for email validation. A query over 320 characters is rejected.
          *
          *     A validated address decrements your lookup balance. An address the API cannot check returns `unknown` and costs no lookup. An address whose domain does not resolve, or publishes no MX records, returns `not_deliverable` and also costs no lookup. Only those two domain failures populate `suggestions`. Every other response returns an empty list.
          *
-         *     Use `test@iddqd.org` to test your integration. It always returns the same `deliverable` response, costs no lookup and needs no email validation licence. The query is matched ignoring case and surrounding whitespace.
+         *     Use `test@iddqd.org` to test your integration. It always returns the same `deliverable` response, costs no lookup and works on a key without email validation. The query is matched ignoring case and surrounding whitespace.
          */
         get: operations["EmailValidation"];
         put?: never;
@@ -709,13 +754,13 @@ export interface paths {
         };
         /**
          * Phone Number Validation
-         * @description Validates a phone number and returns its country, its national and international formats, and the network it was originally assigned to.
+         * @description Validates a phone number and returns its country, its national and international formats and the network it was originally assigned to.
          *
-         *     Requires an API Key licensed for phone validation.
+         *     Requires an API key licensed for phone validation.
          *
          *     Every query other than the test numbers below decrements your lookup balance, including a number that fails to parse and a number reported as invalid.
          *
-         *     Use a test number to test your integration. Each always returns the same response, costs no lookup and needs no phone validation licence.
+         *     Use a test number to test your integration. Each always returns the same response, costs no lookup and works on a key without phone validation.
          *
          *     | Test number | Response |
          *     | --- | --- |
@@ -788,7 +833,7 @@ export interface components {
          * @description Indicates the provenance of an address.
          * @enum {string}
          */
-        Dataset: "paf" | "pafw" | "pafa" | "mr" | "nyb" | "usps" | "ecaf" | "ecad" | "ab" | "abp" | "herewe" | "heret" | "heresa" | "hereo" | "herena" | "heremeas" | "heremea" | "herem" | "herei" | "herehk" | "hereee" | "hereap" | "gnaf" | "kadaster" | "kartverket" | "sdfi" | "cannar" | "fodbosa" | "mois" | "upujp" | "bev" | "ban" | "swt";
+        Dataset: "paf" | "pafw" | "pafa" | "mr" | "nyb" | "usps" | "ecaf" | "ecad" | "ab" | "abp" | "herewe" | "heret" | "heresa" | "hereo" | "herena" | "heremeas" | "heremea" | "herem" | "herei" | "herehk" | "hereee" | "hereap" | "gnaf" | "kadaster" | "kartverket" | "sdfi" | "cannar" | "fodbosa" | "mois" | "upujp" | "bev" | "ban" | "swt" | "serp";
         /** Basic Error Response */
         ErrorResponse: {
             /**
@@ -796,7 +841,7 @@ export interface components {
              * @description API Response Code. Non `2xxx` code indicates a failure. This code will provide a more specific reason when a failure occurs and facilitates debugging.
              */
             code: number;
-            /** @description Human readable error message supplied with every error response. */
+            /** @description Human-readable error message supplied with every error response. */
             message: string;
         };
         /**
@@ -806,13 +851,13 @@ export interface components {
         ID: string;
         /**
          * ISO Country Code (3)
-         * @description 3 letter country code (ISO 3166-1)
+         * @description 3-letter country code (ISO 3166-1)
          * @enum {string}
          */
         CountryISO: "GBR" | "IMN" | "JEY" | "GGY" | "USA" | "PRI" | "GUM" | "IRL" | "VAT" | "FRA" | "GRL" | "NLD" | "LUX" | "AUT" | "GIB" | "LIE" | "FIN" | "ISL" | "CHE" | "PRT" | "BEL" | "MCO" | "ITA" | "FRO" | "NOR" | "DNK" | "SMR" | "MLT" | "AND" | "SWE" | "DEU" | "ESP" | "SJM" | "BRN" | "IDN" | "KHM" | "MMR" | "MYS" | "PHL" | "SGP" | "THA" | "TLS" | "VNM" | "ALB" | "ARM" | "AZE" | "BGR" | "BIH" | "BLR" | "CYP" | "CZE" | "EST" | "GEO" | "GRC" | "HRV" | "HUN" | "KAZ" | "KGZ" | "LTU" | "LVA" | "MDA" | "MKD" | "MNE" | "POL" | "ROU" | "RUS" | "SRB" | "SVK" | "SVN" | "TUR" | "UKR" | "UZB" | "XKX" | "HKG" | "BGD" | "IND" | "LKA" | "MAC" | "AGO" | "ARE" | "BFA" | "BHR" | "BWA" | "CMR" | "EGY" | "GHA" | "ISR" | "JOR" | "KEN" | "KWT" | "LBN" | "LSO" | "MAR" | "MOZ" | "MUS" | "MYT" | "NAM" | "NGA" | "OMN" | "QAT" | "REU" | "SAU" | "SEN" | "SWZ" | "TUN" | "ZAF" | "ZMB" | "ZWE" | "BHS" | "BLZ" | "BMU" | "CAN" | "CRI" | "CYM" | "DOM" | "GTM" | "HND" | "HTI" | "JAM" | "MEX" | "NIC" | "PAN" | "SLV" | "VGB" | "AUS" | "CCK" | "CXR" | "FJI" | "NCL" | "NFK" | "NZL" | "PYF" | "TON" | "VUT" | "ABW" | "ARG" | "BLM" | "BOL" | "BRA" | "BRB" | "CHL" | "COL" | "CUW" | "DMA" | "ECU" | "GLP" | "GUF" | "GUY" | "MAF" | "MTQ" | "PER" | "PRY" | "SUR" | "TTO" | "URY" | "VEN" | "TWN" | "CHN" | "JPN" | "KOR" | "LAO" | "MNG" | "PNG" | "PRK" | "SLB" | "TJK" | "TKM" | "BTN" | "IOT" | "MDV" | "NPL" | "PAK" | "AFG" | "BDI" | "BEN" | "CAF" | "CIV" | "COD" | "COG" | "COM" | "CPV" | "DJI" | "DZA" | "ERI" | "ESH" | "ETH" | "GAB" | "GIN" | "GMB" | "GNB" | "GNQ" | "IRN" | "IRQ" | "LBR" | "LBY" | "MDG" | "MLI" | "MRT" | "MWI" | "NER" | "RWA" | "SHN" | "SLE" | "SOM" | "SSD" | "STP" | "SYC" | "TCD" | "TGO" | "TZA" | "UGA" | "SDN" | "SYR" | "YEM" | "CUB" | "SPM" | "TCA" | "COK" | "KIR" | "NIU" | "NRU" | "PCN" | "TKL" | "TUV" | "WLF" | "WSM" | "AIA" | "ATG" | "BES" | "FLK" | "GRD" | "KNA" | "LCA" | "MSR" | "SGS" | "SXM" | "VCT" | "ASM" | "FSM" | "MHL" | "MNP" | "PLW" | "VIR";
         /**
          * ISO Country Code (2)
-         * @description 2 letter country code (ISO 3166-1)
+         * @description 2-letter country code (ISO 3166-1)
          * @enum {string}
          */
         CountryISO2: "GB" | "IM" | "JE" | "GG" | "US" | "PR" | "GU" | "IE" | "VA" | "FR" | "GL" | "NL" | "LU" | "AT" | "GI" | "LI" | "FI" | "IS" | "CH" | "PT" | "BE" | "MC" | "IT" | "FO" | "NO" | "DK" | "SM" | "MT" | "AD" | "SE" | "DE" | "ES" | "SJ" | "BS" | "BZ" | "BM" | "CA" | "CR" | "KY" | "DO" | "GT" | "HN" | "HT" | "JM" | "MX" | "NI" | "PA" | "SV" | "VG" | "AU" | "CC" | "CX" | "FJ" | "NC" | "NF" | "NZ" | "PF" | "TO" | "VU" | "AW" | "AR" | "BL" | "BO" | "BR" | "BB" | "CL" | "CO" | "CW" | "DM" | "EC" | "GP" | "GD" | "GF" | "GY" | "MF" | "MQ" | "PE" | "PY" | "SR" | "TT" | "UY" | "VE" | "TW" | "BN" | "ID" | "KH" | "MM" | "MY" | "PH" | "SG" | "TH" | "TL" | "VN" | "AL" | "AM" | "AZ" | "BG" | "BA" | "BY" | "CY" | "CZ" | "EE" | "GE" | "GR" | "HR" | "HU" | "KZ" | "KG" | "XK" | "LT" | "LV" | "MD" | "MK" | "ME" | "PL" | "RO" | "RU" | "RS" | "SK" | "SI" | "TR" | "UA" | "UZ" | "HK" | "BD" | "IN" | "LK" | "MO" | "AO" | "AE" | "BF" | "BH" | "BW" | "CM" | "EG" | "GH" | "IL" | "JO" | "KE" | "KW" | "LB" | "LS" | "MA" | "MZ" | "MU" | "YT" | "NA" | "NG" | "OM" | "QA" | "RE" | "SA" | "SN" | "SZ" | "TN" | "ZA" | "ZM" | "ZW" | "CN" | "JP" | "KR" | "LA" | "MN" | "PG" | "KP" | "SB" | "TJ" | "TM" | "BT" | "IO" | "MV" | "NP" | "PK" | "AF" | "BI" | "BJ" | "CF" | "CI" | "CD" | "CG" | "KM" | "CV" | "DJ" | "DZ" | "ER" | "EH" | "ET" | "GA" | "GN" | "GM" | "GW" | "GQ" | "IR" | "IQ" | "LR" | "LY" | "MG" | "ML" | "MR" | "MW" | "NE" | "RW" | "SH" | "SL" | "SO" | "SS" | "ST" | "SC" | "TD" | "TG" | "TZ" | "UG" | "SD" | "SY" | "YE" | "CU" | "PM" | "TC" | "CK" | "KI" | "NU" | "NR" | "PN" | "TK" | "TV" | "WF" | "WS" | "AI" | "AG" | "BQ" | "FK" | "KN" | "LC" | "MS" | "GS" | "SX" | "VC" | "AS" | "FM" | "MH" | "MP" | "PW" | "VI";
@@ -824,7 +869,7 @@ export interface components {
         Country: "United Kingdom" | "England" | "Scotland" | "Wales" | "Northern Ireland" | "Isle of Man" | "Jersey" | "Guernsey" | "Channel Islands" | "Guam" | "United States" | "Puerto Rico" | "Ireland" | "Vatican City" | "France" | "Greenland" | "Netherlands" | "Luxembourg" | "Austria" | "Gibraltar" | "Liechtenstein" | "Finland" | "Iceland" | "Switzerland" | "Portugal" | "Belgium" | "Monaco" | "Italy" | "Faroe Islands" | "Norway" | "Denmark" | "San Marino" | "Malta" | "Andorra" | "Sweden" | "Germany" | "Spain" | "Svalbard and Jan Mayen" | "Bahamas" | "Belize" | "Bermuda" | "Canada" | "Costa Rica" | "Cayman Islands" | "Dominican Republic" | "Guatemala" | "Honduras" | "Haiti" | "Jamaica" | "Mexico" | "Nicaragua" | "Panama" | "El Salvador" | "British Virgin Islands" | "Australia" | "Cocos (Keeling) Islands" | "Christmas Island" | "Fiji" | "New Caledonia" | "Norfolk Island" | "New Zealand" | "French Polynesia" | "Tonga" | "Vanuatu" | "Aruba" | "Argentina" | "Saint Barthélemy" | "Bolivia" | "Brazil" | "Barbados" | "Chile" | "Colombia" | "Curaçao" | "Dominica" | "Ecuador" | "Guadeloupe" | "Grenada" | "French Guiana" | "Guyana" | "Saint Martin (French part)" | "Martinique" | "Peru" | "Paraguay" | "Suriname" | "Trinidad and Tobago" | "Uruguay" | "Venezuela" | "Taiwan" | "Brunei Darussalam" | "Indonesia" | "Cambodia" | "Myanmar" | "Malaysia" | "Philippines" | "Singapore" | "Thailand" | "Timor-Leste" | "Vietnam" | "Albania" | "Armenia" | "Azerbaijan" | "Bulgaria" | "Bosnia and Herzegovina" | "Belarus" | "Cyprus" | "Czech Republic" | "Estonia" | "Georgia" | "Greece" | "Croatia" | "Hungary" | "Kazakhstan" | "Kyrgyzstan" | "Kosovo" | "Lithuania" | "Latvia" | "Moldova" | "North Macedonia" | "Montenegro" | "Poland" | "Romania" | "Russia" | "Serbia" | "Slovakia" | "Slovenia" | "Turkey" | "Ukraine" | "Uzbekistan" | "Hong Kong" | "Bangladesh" | "India" | "Sri Lanka" | "Macau" | "Angola" | "United Arab Emirates" | "Burkina Faso" | "Bahrain" | "Botswana" | "Cameroon" | "Egypt" | "Ghana" | "Israel" | "Jordan" | "Kenya" | "Kuwait" | "Lebanon" | "Lesotho" | "Morocco" | "Mozambique" | "Mauritius" | "Mayotte" | "Namibia" | "Nigeria" | "Oman" | "Qatar" | "Réunion" | "Saudi Arabia" | "Senegal" | "Eswatini" | "Tunisia" | "South Africa" | "Zambia" | "Zimbabwe" | "China" | "Japan" | "South Korea" | "Laos" | "Mongolia" | "Papua New Guinea" | "North Korea" | "Solomon Islands" | "Tajikistan" | "Turkmenistan" | "Bhutan" | "British Indian Ocean Territory" | "Maldives" | "Nepal" | "Pakistan" | "Afghanistan" | "Burundi" | "Benin" | "Central African Republic" | "Côte d'Ivoire" | "Democratic Republic of the Congo" | "Republic of the Congo" | "Comoros" | "Cape Verde" | "Djibouti" | "Algeria" | "Eritrea" | "Western Sahara" | "Ethiopia" | "Gabon" | "Guinea" | "Gambia" | "Guinea-Bissau" | "Equatorial Guinea" | "Iran" | "Iraq" | "Liberia" | "Libya" | "Madagascar" | "Mali" | "Mauritania" | "Malawi" | "Niger" | "Rwanda" | "Saint Helena" | "Sierra Leone" | "Somalia" | "South Sudan" | "São Tomé and Príncipe" | "Seychelles" | "Chad" | "Togo" | "Tanzania" | "Uganda" | "Sudan" | "Syria" | "Yemen" | "Cuba" | "Saint Pierre and Miquelon" | "Turks and Caicos Islands" | "Cook Islands" | "Kiribati" | "Niue" | "Nauru" | "Pitcairn Islands" | "Tokelau" | "Tuvalu" | "Wallis and Futuna" | "Samoa" | "Anguilla" | "Antigua and Barbuda" | "Bonaire, Sint Eustatius and Saba" | "Falkland Islands (Malvinas)" | "Saint Kitts and Nevis" | "Saint Lucia" | "Montserrat" | "South Georgia and the South Sandwich Islands" | "Sint Maarten (Dutch part)" | "Saint Vincent and the Grenadines" | "American Samoa" | "Federated States of Micronesia" | "Marshall Islands" | "Northern Mariana Islands" | "Palau" | "United States Virgin Islands";
         /**
          * Language
-         * @description Language represented by 2 letter ISO Code (639-1)
+         * @description Language represented by 2-letter ISO Code (639-1)
          * @enum {string}
          */
         Language: "en" | "ar" | "as" | "az" | "be" | "bg" | "bn" | "bs" | "ca" | "cs" | "cy" | "da" | "de" | "el" | "es" | "et" | "eu" | "fi" | "fo" | "fr" | "ga" | "gl" | "gn" | "he" | "hi" | "hr" | "hu" | "hy" | "id" | "is" | "it" | "ja" | "ka" | "kk" | "km" | "kn" | "ko" | "lt" | "lv" | "mk" | "mn" | "ms" | "mt" | "my" | "nl" | "no" | "pl" | "pt" | "rm" | "ro" | "ru" | "sk" | "sl" | "sq" | "sr" | "sv" | "ta" | "th" | "tr" | "uk" | "uz" | "vi" | "wa" | "zh";
@@ -850,7 +895,7 @@ export interface components {
          * Eastings
          * @description Eastings reference using the [Ordnance Survey National Grid reference system](https://en.wikipedia.org/wiki/Ordnance_Survey_National_Grid).
          *
-         *     Northern Ireland Eastings uses the [Irish Grid Reference System](https://en.wikipedia.org/wiki/Irish_grid_reference_system).
+         *     Northern Ireland Eastings use the [Irish Grid Reference System](https://en.wikipedia.org/wiki/Irish_grid_reference_system).
          *
          *     Metres from origin. E.g. `550458`
          *
@@ -861,7 +906,7 @@ export interface components {
          * Northings
          * @description Northings reference using the [Ordnance Survey National Grid reference system](https://en.wikipedia.org/wiki/Ordnance_Survey_National_Grid).
          *
-         *     Northern Ireland Northings uses the [Irish Grid Reference System](https://en.wikipedia.org/wiki/Irish_grid_reference_system).
+         *     Northern Ireland Northings use the [Irish Grid Reference System](https://en.wikipedia.org/wiki/Irish_grid_reference_system).
          *
          *     Metres from origin. E.g. `180458`
          *
@@ -870,7 +915,7 @@ export interface components {
         Northings: string | number;
         /**
          * AddressBase Core Address
-         * @description An address from Ordnance Survey's AddressBase Core, a flat cut of the approved addresses in Great Britain. Each record is one UPRN drawn from the local authority gazetteers: the National Land and Property Gazetteer for England and Wales, the One Scotland Address Gazetteer for Scotland. It carries the Royal Mail delivery point where one has been matched, property level coordinates, a classification (`classification_code`), the key identifiers (`uprn`, `parent_uprn`, `udprn`, `usrn`, `toid`), the contributing authority (`gss_code`), coordinate quality (`rpc`) and the change the latest supply applied (`change_code`). Ordnance Survey publishes around 35 million records and refreshes them weekly.
+         * @description An address from Ordnance Survey's AddressBase Core, a flat cut of the approved addresses in Great Britain. Each record is one UPRN drawn from the local authority gazetteers: the National Land and Property Gazetteer for England and Wales, the One Scotland Address Gazetteer for Scotland. It carries the Royal Mail delivery point where one has been matched, property-level coordinates, a classification (`classification_code`), the key identifiers (`uprn`, `parent_uprn`, `udprn`, `usrn`, `toid`), the contributing authority (`gss_code`), coordinate quality (`rpc`) and the change the latest supply applied (`change_code`). Ordnance Survey publishes around 35 million records and refreshes them weekly.
          *
          *     How it differs from the neighbouring datasets:
          *
@@ -926,7 +971,7 @@ export interface components {
             id: components["schemas"]["ID"];
             /**
              * ISO Country Code (3)
-             * @description 3 letter country code (ISO 3166-1)
+             * @description 3-letter country code (ISO 3166-1)
              */
             country_iso: string;
             /**
@@ -1018,7 +1063,7 @@ export interface components {
             street_name: string;
             /**
              * Locality
-             * @description A locality defines an area or geographical identifier within a town, village or hamlet. Locality represents the lower level geographical area. The locality field should be used in conjunction with the town name and street description fields to uniquely identify geographic area where there may be more than one within an administrative area.
+             * @description A locality defines an area or geographical identifier within a town, village or hamlet. Locality represents the lower level geographical area. The locality field should be used in conjunction with the town name and street description fields to uniquely identify a geographic area where there may be more than one within an administrative area.
              */
             locality: string;
             /**
@@ -1102,7 +1147,7 @@ export interface components {
             country: string;
             /**
              * County
-             * @description Since postal, administrative or traditional counties may not apply to some addresses, the county field is designed to return whatever county data is available. Normally, the postal county is returned. If this is not present, the county field will fall back to the administrative county. If the administrative county is also not present, the county field will fall back to the traditional county. May be empty in cases where no administrative, postal or traditional county present.
+             * @description Since postal, administrative or traditional counties may not apply to some addresses, the county field is designed to return whatever county data is available. Normally, the postal county is returned. If this is not present, the county field will fall back to the administrative county. If the administrative county is also not present, the county field will fall back to the traditional county. May be empty in cases where no administrative, postal or traditional county is present.
              */
             county: string;
             /**
@@ -2039,35 +2084,35 @@ export interface components {
             country: "American Samoa" | "Federated States of Micronesia" | "Guam" | "Marshall Islands" | "Northern Mariana Islands" | "Palau" | "Puerto Rico" | "United States" | "United States Virgin Islands";
             /**
              * ISO Country Code (3)
-             * @description 3 letter country code (ISO 3166-1)
+             * @description 3-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso: "ASM" | "FSM" | "GUM" | "MHL" | "MNP" | "PLW" | "PRI" | "USA" | "VIR";
             /**
              * ISO Country Code (2)
-             * @description 2 letter country code (ISO 3166-1)
+             * @description 2-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso_2: "AS" | "FM" | "GU" | "MH" | "MP" | "PR" | "PW" | "US" | "VI";
             /**
              * Language
-             * @description Language represented by 2 letter ISO Code (639-1)
+             * @description Language represented by 2-letter ISO Code (639-1)
              * @enum {string}
              */
             language: "en";
             /**
              * Primary Number
-             * @description A house, rural route, contract box, or Post Office Box number. The numeric or alphanumeric component of an address preceding the street name. Often referred to as house number.
+             * @description A house, rural route, contract box or Post Office Box number. The numeric or alphanumeric component of an address preceding the street name. Often referred to as house number.
              */
             primary_number: string;
             /**
              * Secondary Number
-             * @description Number of the sub unit, apartment, suite etc
+             * @description Number of the subunit, apartment, suite etc
              */
             secondary_number: string;
             /**
              * Plus 4 Code
-             * @description 4 digit ZIP add-on code.
+             * @description 4-digit ZIP add-on code.
              */
             plus_4_code: string;
             /**
@@ -2082,7 +2127,7 @@ export interface components {
             line_2: string;
             /**
              * Last Line
-             * @description Last line of the address comprising of city, state, zip code and zip+4
+             * @description Last line of the address comprising city, state, ZIP Code and ZIP+4
              */
             last_line: string;
             /**
@@ -2097,18 +2142,18 @@ export interface components {
             zip_plus_4_code: string;
             /**
              * Update Key Number
-             * @description Field that contains a number that uniquely identifies a record; used to identify the base record to which an add or delete transaction is being directed. The Update Key Number field is used only when applying transactions to the base file; it is not used in address matching and remains fixed for the life of the record. The field is alphanumeric and consists of the database segment code (V1, V2, W1, W2, X1, X2, Y1, Y2, Z1, or Z2) and eight characters containing an alphanumeric value ranging from 00000001 to AAAAAAAA.
+             * @description Field that contains a number that uniquely identifies a record; used to identify the base record to which an add or delete transaction is being directed. The Update Key Number field is used only when applying transactions to the base file; it is not used in address matching and remains fixed for the life of the record. The field is alphanumeric and consists of the database segment code (V1, V2, W1, W2, X1, X2, Y1, Y2, Z1 or Z2) and eight characters containing an alphanumeric value ranging from 00000001 to AAAAAAAA.
              */
             update_key_number: string;
             /**
              * Record Type Code
-             * @description An alphabetic value that identifies the type of data in the record. - G = General delivery (5-Digit ZIP, ZIP + 4, and Carrier Route products) - H = High-rise (ZIP + 4 only) - F = Firm (ZIP + 4 only) - S = Street (5-Digit ZIP, ZIP + 4, and Carrier Route products) - P = PO Box (5-Digit ZIP, ZIP + 4, and Carrier Route products) - R = Rural route/contract (5-Digit ZIP, ZIP + 4, and Carrier Route products) - M = Multi-carrier (Carrier Route product only)
+             * @description An alphabetic value that identifies the type of data in the record. - G = General delivery (5-Digit ZIP, ZIP + 4 and Carrier Route products) - H = High-rise (ZIP + 4 only) - F = Firm (ZIP + 4 only) - S = Street (5-Digit ZIP, ZIP + 4 and Carrier Route products) - P = PO Box (5-Digit ZIP, ZIP + 4 and Carrier Route products) - R = Rural route/contract (5-Digit ZIP, ZIP + 4 and Carrier Route products) - M = Multi-carrier (Carrier Route product only)
              * @enum {string}
              */
             record_type_code: "G" | "H" | "F" | "S" | "P" | "R" | "M" | "";
             /**
              * Carrier Route ID
-             * @description A 4 character ID identifying the postal route for the address.
+             * @description A 4-character ID identifying the postal route for the address.
              *     The first character indicates the route type. Specifically:
              *     - "B" indicates PO Box
              *     - "H" indicates highway
@@ -2124,7 +2169,7 @@ export interface components {
             street_pre_directional_abbreviation: string;
             /**
              * Street Name
-             * @description The official name of a street as assigned by a local governing authority. The Street Name field contains only the street name and does not include directionals (EAST, WEST, etc.) or suffixes (ST, DR, BLVD, etc.). This element may also contain literals, such as PO BOX, GENERAL DELIVERY, USS, PSC, or UNIT.
+             * @description The official name of a street as assigned by a local governing authority. The Street Name field contains only the street name and does not include directionals (EAST, WEST, etc.) or suffixes (ST, DR, BLVD, etc.). This element may also contain literals, such as PO BOX, GENERAL DELIVERY, USS, PSC or UNIT.
              */
             street_name: string;
             /**
@@ -2139,21 +2184,21 @@ export interface components {
             street_post_directional_abbreviation: string;
             /**
              * Building or Firm Name
-             * @description The name of a company, building, apartment complex, shopping center, or other distinguishing secondary address information.
+             * @description The name of a company, building, apartment complex, shopping center or other distinguishing secondary address information.
              *     This field is normally used with firm and highrise records but may also contain literals such as “Postmaster” or “United States Postal Service.”
              */
             building_or_firm_name: string;
             /**
              * Address Secondary Abbreviation
              * @description A descriptive code used to identify the type of address secondary range information in the Address Secondary Range field.
-             *     This code may be useful in address matching, e.g., the secondary address numbers may indicate apartment, suite, or trailer numbers.
+             *     This code may be useful in address matching, e.g., the secondary address numbers may indicate apartment, suite or trailer numbers.
              */
             address_secondary_abbreviation: string;
             /**
              * Base Alternate Code
              * @description Code that specifies whether a record is a base (preferred) or alternate record.
              *     Base records (represented as "B") can represent a range of addresses or an individual address, such as a firm record, while alternate records (represented as "A") are individual delivery points. Base records are generally preferred over alternate records.
-             *     Government deliveries will only be listed on alternate records with the appropriate government building indicator (federal, state, or city) set.
+             *     Government deliveries will only be listed on alternate records with the appropriate government building indicator (federal, state or city) set.
              * @enum {string}
              */
             base_alternate_code: "A" | "B" | "";
@@ -2180,12 +2225,12 @@ export interface components {
             government_building_indicator: "" | "A" | "B" | "C" | "D" | "E" | "F" | "G";
             /**
              * State Abbreviation
-             * @description A 2-character abbreviation for the name of a state, U.S. territory, or armed forces ZIP Code designation. If APO/FPO/DPO, then the state abbreviation will be “AA,” “AE,” or “AP.”
+             * @description A 2-character abbreviation for the name of a state, U.S. territory or armed forces ZIP Code designation. If APO/FPO/DPO, then the state abbreviation will be “AA,” “AE” or “AP.”
              */
             state_abbreviation: string;
             /**
              * State
-             * @description Full name of a state, U.S. territory, or armed forces ZIP Code designation.
+             * @description Full name of a state, U.S. territory or armed forces ZIP Code designation.
              */
             state: string;
             /**
@@ -2200,7 +2245,7 @@ export interface components {
             urbanization_city_state_key: string;
             /**
              * Preferred Last Line City State Key
-             * @description In the Carrier Route, Five-Digit ZIP Code, Delivery Statistics, and ZIP + 4 products, an index to the City State product record that provides the preferred last-line name for this address range. In the City State product, the preferred last line city/state key contains the key value of a City State product record that has the default preferred or alternate preferred last-line key for a given ZIP Code.
+             * @description In the Carrier Route, Five-Digit ZIP Code, Delivery Statistics and ZIP + 4 products, an index to the City State product record that provides the preferred last-line name for this address range. In the City State product, the preferred last line city/state key contains the key value of a City State product record that has the default preferred or alternate preferred last-line key for a given ZIP Code.
              */
             preferred_last_line_city_state_key: string;
             /**
@@ -2225,10 +2270,10 @@ export interface components {
             preferred_city: string;
             /**
              * City State Name Facility Code
-             * @description The type of locale identified in the city/state name. The facility may be a USPS facility, such as a post office, station, or branch, or it may be a non-postal place name. City/state name facility codes include the following:
+             * @description The type of locale identified in the city/state name. The facility may be a USPS facility, such as a post office, station or branch, or it may be a non-postal place name. City/state name facility codes include the following:
              *     - B = Branch
              *     - C = Community post office (CPO)
-             *     - N = Non-postal community name, former USPS facility, or place name
+             *     - N = Non-postal community name, former USPS facility or place name
              *     - P = Post Office
              *     - S = Station
              *     - U = Urbanization
@@ -2237,7 +2282,7 @@ export interface components {
             city_state_name_facility_code: "B" | "C" | "N" | "P" | "S" | "U" | "Y" | "";
             /**
              * ZIP Classification Code
-             * @description A field that describes the type of ZIP area that a 5-digit ZIP Code serves, e.g., a single educational institution, post office boxes only, or a single address that has unusually high mail volume or many different addresses. - M = Military ZIP Code - P = ZIP Code having only Post Office Boxes - U = Unique ZIP Code (ZIP assigned to a single organization) - Blank = Standard ZIP with many addresses assigned to it
+             * @description A field that describes the type of ZIP area that a 5-digit ZIP Code serves, e.g., a single educational institution, post office boxes only or a single address that has unusually high mail volume or many different addresses. - M = Military ZIP Code - P = ZIP Code having only Post Office Boxes - U = Unique ZIP Code (ZIP assigned to a single organization) - Blank = Standard ZIP with many addresses assigned to it
              * @enum {string}
              */
             zip_classification_code: "" | "M" | "P" | "U";
@@ -2255,17 +2300,17 @@ export interface components {
             carrier_route_rate_sortation: string;
             /**
              * Finance Number
-             * @description A code assigned to Postal Service facilities (primarily Post Offices) to collect cost and statistical data and compile revenue and expense data.
+             * @description A code assigned to Postal Service facilities (primarily Post Offices) to collect cost and statistical data and compile revenue and expense data. Returned as an integer, so leading zeros are dropped: pad to 6 digits to recover the code. An empty string if not available.
              */
             finance_number: string | number;
             /**
              * Congressional District Number
-             * @description A standard value identifying a geographic area within the United States served by a member of the U.S. House of Representatives. If Army/Air Force (APO), Fleet Post Office (FPO), or Diplomatic/Defense Post Office (DPO), this field will be blank. If there is only one member of Congress within a state, the code will be "AL" (at large).
+             * @description A standard value identifying a geographic area within the United States served by a member of the U.S. House of Representatives, returned as an integer, e.g. `12`. An empty string for APO/FPO/DPO addresses and for states with a single at-large member.
              */
             congressional_district_number: string | number;
             /**
              * County Number
-             * @description The Federal Information Processing Standard (FIPS) code assigned to a given county or parish within a state. In Alaska, it identifies a region within the state. If APO/FPO/DPO, and the record type is “S,” “H,” or “F,” the county number will be blank.
+             * @description The 3-digit Federal Information Processing Standard (FIPS) code of the county or parish within its state. In Alaska it identifies a region within the state. Returned as an integer, so leading zeros are dropped: `61` is FIPS code `061`. Pad to 3 digits to recover the code. An empty string for APO/FPO/DPO addresses whose record type is "S", "H" or "F".
              */
             county_number: string | number;
         };
@@ -2280,12 +2325,12 @@ export interface components {
             /** @description Source of address */
             dataset: string;
             /**
-             * @description 3 letter country code (ISO 3166-1)
+             * @description 3-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso: "IRL";
             /**
-             * @description 2 letter country code (ISO 3166-1)
+             * @description 2-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso_2: "IE";
@@ -2295,7 +2340,7 @@ export interface components {
              */
             country: "Ireland";
             /**
-             * @description Language represented by 2 letter ISO Code (639-1)
+             * @description Language represented by 2-letter ISO Code (639-1)
              * @enum {string}
              */
             language: "en" | "ga";
@@ -2345,7 +2390,7 @@ export interface components {
             /**
              * @description It is never present without a primary thoroughfare. The primary thoroughfare is dependent on the secondary thoroughfare and appears before the secondary thoroughfare in any address.
              *
-             *     Secondary thoroughfare are generally used to assist locating a primary thoroughfare.
+             *     Secondary thoroughfares are generally used to assist locating a primary thoroughfare.
              */
             secondary_thoroughfare: string;
             /**
@@ -2373,7 +2418,7 @@ export interface components {
              *
              *     The name of the post town associated with the premises for postal delivery purposes. This includes Dublin Postal Districts "Dublin 1" to "Dublin 24".
              *
-             *     The post town is a significant element of the Postal Address, however it is not always populated in an address. The official post office guide, Eolaí an Phoist, describes post towns in the following manner:
+             *     The post town is a significant element of the Postal Address, but it is not always populated in an address. The official post office guide, Eolaí an Phoist, describes post towns in the following manner:
              *
              *     "A provincial postal address may include the name of a town or village several miles distant, with which the addressee has little or no connection, and, in some places, especially if this residence happens to be near a county boundary, the name of the neighbouring county instead of the county in which he actually resides. The explanation is that the main mail despatches have to be sent for more detailed sub division to certain centres known as POST TOWNS, chosen because of their accessibility and convenience."
              */
@@ -2381,7 +2426,7 @@ export interface components {
             /** @description One of the 26 Counties in the Republic of Ireland. These counties are sub-national divisions used for the purposes of administrative, geographical and political demarcation. Post County is the County associated with the Post Town, not the geographic county in which the building is located. The Post County is normally used as part of the Postal Address with some exceptions e.g. Dublin Postal Districts where the Post County is not used and some Post Towns (e.g. Tipperary, Kildare, etc.) that have the same name as the Post County. */
             post_county: string;
             /**
-             * @description The seven character Eircode has an A65 F4E2 format. The Eircode is a mandatory address element. The last line of a Postal Address will contain the Eircode, displayed with a space. e.g. `A65 F4E2`.
+             * @description The seven-character Eircode has an A65 F4E2 format. The Eircode is a mandatory address element. The last line of a Postal Address will contain the Eircode, displayed with a space. e.g. `A65 F4E2`.
              *
              *     The Eircode is always the last line of a Postal Address generated within the state, e.g. if an address has four lines then the Eircode will be on its own on Address Line 5. For inbound international mail the country name IRELAND should be appended as the last line of the Postal Address.
              */
@@ -2489,7 +2534,7 @@ export interface components {
             /**
              * @description The name of the post town associated with the premises for postal delivery purposes. Returned in the language given by `language`, and mirrors `tertiary_locality` for this dataset.
              *
-             *     The post town is a significant element of the Postal Address, however it is not always populated in an address. The official post office guide, Eolaí an Phoist, describes post towns in the following manner:
+             *     The post town is a significant element of the Postal Address, but it is not always populated in an address. The official post office guide, Eolaí an Phoist, describes post towns in the following manner:
              *
              *     "A provincial postal address may include the name of a town or village several miles distant, with which the addressee has little or no connection, and, in some places, especially if this residence happens to be near a county boundary, the name of the neighbouring county instead of the county in which he actually resides. The explanation is that the main mail despatches have to be sent for more detailed sub division to certain centres known as post towns, chosen because of their accessibility and convenience."
              */
@@ -2517,11 +2562,11 @@ export interface components {
              */
             gaeltacht: boolean;
             /**
-             * @description Addresses points can assume one of the following values:
+             * @description Address points can assume one of the following values:
              *
-             *     - Residential Address Point. This type of address point has one residential addresses associated with it.
-             *     - Non-Residential Address Point. This type of address point has one or more non-residential address (business, club or other organisation) associated with it.
-             *     - Mixed Address Point. This is a special case where the residential and non residential addresses in the building are essentially the same address. The typical example is a farm house on an active farm. It is important to note that this is a special case. In general a building with both residential and non-residential addresses (e.g. an apartment over a shop) will receive two address points, one commercial and one residential, and hence two Eircodes.
+             *     - Residential Address Point. This type of address point has one residential address associated with it.
+             *     - Non-Residential Address Point. This type of address point has one or more non-residential addresses (business, club or other organisation) associated with it.
+             *     - Mixed Address Point. This is a special case where the residential and non-residential addresses in the building are essentially the same address. The typical example is a farmhouse on an active farm. It is important to note that this is a special case. In general a building with both residential and non-residential addresses (e.g. an apartment over a shop) will receive two address points, one commercial and one residential, and hence two Eircodes.
              *
              *     Buildings can contain multiple address points of type Residential and/or Non-Residential.
              */
@@ -2533,16 +2578,16 @@ export interface components {
              *     - Multi Occupancy Residential Building. This type of building contains multiple residential addresses.
              *     - Single Occupancy Non-Residential Building. This type of building contains one non-residential address (business, club or other organisation).
              *     - Multi Occupancy Non-Residential Building. This type of building contains multiple non-residential addresses (business, club or other organisation).
-             *     - Multi Occupancy Mixed Use Building. This type of building contains multiple residential and non- residential addresses.
+             *     - Multi Occupancy Mixed Use Building. This type of building contains multiple residential and non-residential addresses.
              *
-             *     Buildings can also have a more specific address types such as a Hospital, School, Shopping Centre, etc.
+             *     Buildings can also have a more specific address type such as a Hospital, School, Shopping Centre, etc.
              */
             building_address_type: string;
             /**
              * @description The building group type can be:
              *
              *     - Residential Building Group. This type of building group contains buildings with residential addresses only.
-             *     - Non-Residential Building Group This type of building group contains buildings with non-residential addresses (business, club or other organisation) only.
+             *     - Non-Residential Building Group. This type of building group contains buildings with non-residential addresses (business, club or other organisation) only.
              *     - Mixed Building Group. This type of building group contains buildings with residential and non-residential addresses. Can also have a more specific address type such as a Hospital, School, Shopping Centre, etc.
              *
              *     Building groups can also have a more specific address type such as a Hospital, School, Shopping Centre, etc.
@@ -2704,7 +2749,7 @@ export interface components {
         EcafAddress: components["schemas"]["EircBase"] & {
             /** @enum {string} */
             dataset?: "ecaf";
-            /** @description The unique identifier in the ECAF is the `ecaf_id`. This unique identifier allows each address in the ECAF to be uniquely identified. It can also be used as index once the data has been imported into a relational database. This is a numeric field that can store values from 0 to 2,147,483,647. It is represented as a number up to 10 digits long. All other fields in ECAF are alphanumeric. */
+            /** @description The unique identifier in the ECAF is the `ecaf_id`. This unique identifier allows each address in the ECAF to be uniquely identified. It can also be used as an index once the data has been imported into a relational database. This is a numeric field that can store values from 0 to 2,147,483,647. It is represented as a number up to 10 digits long. All other fields in ECAF are alphanumeric. */
             ecaf_id: string;
         };
         /**
@@ -2751,7 +2796,7 @@ export interface components {
          */
         HereAddress: {
             id: components["schemas"]["ID"];
-            /** @description Three character country code based on ISO Standard 3166. */
+            /** @description Three-character country code based on ISO Standard 3166. */
             country_iso: string;
             /**
              * @description HERE regional dataset the address was sourced from.
@@ -2795,7 +2840,7 @@ export interface components {
             latitude: string | number;
             longitude: string | number;
             /**
-             * @description The full spelling of the street name, including Prefix, Base Name, Suffix, Street Type, and Direction on Sign.
+             * @description The full spelling of the street name, including Prefix, Base Name, Suffix, Street Type and Direction on Sign.
              *
              *     Can be empty string `""` if not present.
              */
@@ -2825,7 +2870,7 @@ export interface components {
              */
             order8_name: string;
             /**
-             * @description Identifies the lowest administrative level for a country. This level does not cover the entire country, (as opposed to the Order-8 Area level which does cover the entire country). This feature should be used in conjunction with Zone and Order-8 Area for destination selection. The Built-up Area polygon, as published in RDF_CARTO, can also be used for map display.
+             * @description Identifies the lowest administrative level for a country. This level does not cover the entire country (as opposed to the Order-8 Area level which does cover the entire country). This feature should be used in conjunction with Zone and Order-8 Area for destination selection. The Built-up Area polygon, as published in RDF_CARTO, can also be used for map display.
              *
              *     Can be empty string `""` if not present.
              */
@@ -2873,7 +2918,7 @@ export interface components {
          *
          *     Every attribute is always present. The API returns fields with no value as an empty string `""`.
          *
-         *     The API returns attributes sourced from a one-to-many table (address aliases, site geocodes, locality aliases, street locality aliases) as a single comma separated string, with one element per related record. Related lists share an ordering, so the nth element of each describes the same record.
+         *     The API returns attributes sourced from a one-to-many table (address aliases, site geocodes, locality aliases, street locality aliases) as a single comma-separated string, with one element per related record. Related lists share an ordering, so the nth element of each describes the same record.
          * @example {
          *       "id": "gnaf_GAQLD157509281|99",
          *       "dataset": "gnaf",
@@ -2978,12 +3023,12 @@ export interface components {
              */
             country: "Australia" | "Cocos (Keeling) Islands" | "Christmas Island" | "Norfolk Island";
             /**
-             * @description 3 letter country code (ISO 3166-1)
+             * @description 3-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso: "AUS" | "CCK" | "CXR" | "NFK";
             /**
-             * @description 2 letter country code (ISO 3166-1)
+             * @description 2-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso_2: "AU" | "CC" | "CX" | "NF";
@@ -3000,7 +3045,7 @@ export interface components {
              */
             line_2: string;
             /**
-             * @description Language represented by 2 letter ISO Code (639-1)
+             * @description Language represented by 2-letter ISO Code (639-1)
              * @enum {string}
              */
             language: "en";
@@ -3012,7 +3057,7 @@ export interface components {
             address: string;
             latitude: components["schemas"]["Latitude"];
             longitude: components["schemas"]["Longitude"];
-            /** @description The Persistent Identifier is unique to the real world feature this record represents. */
+            /** @description The Persistent Identifier is unique to the real-world feature this record represents. */
             address_detail_pid: string;
             /**
              * Format: date-time
@@ -3071,14 +3116,14 @@ export interface components {
             postcode: string;
             /** @description Private street information. This is not broken up into name/type/suffix. Field length: up to 75 alphanumeric characters. This is not currently populated. */
             private_street: string;
-            /** @description Generic parcel id field derived from the Geoscape Australia's Cadastre parcel where available. */
+            /** @description Generic parcel id field derived from Geoscape Australia's Cadastre parcel where available. */
             legal_parcel_id: string;
             confidence: string | number;
             /** @description Binary indicator of the level of geocoding this address has. e.g. 0 = 000 = (No geocode), 1 = 001 = (No Locality geocode, No Street geocode, Address geocode), etc. */
             level_geocoded_code: number;
             /** @description Indicator that identifies if the address is P (Primary) or S (secondary). */
             primary_secondary: string;
-            /** @description Comma separated alias types for this address (e.g. "Synonym"), one per alias record. */
+            /** @description Comma-separated alias types for this address (e.g. "Synonym"), one per alias record. */
             alias_type_code: string;
             /** @description Unique abbreviation for the geocode type of the default geocode. */
             geocode_type_code: string;
@@ -3094,24 +3139,24 @@ export interface components {
             address_type: string;
             /** @description Address site name. Field length: 200 alphanumeric characters. */
             address_site_name: string;
-            /** @description Comma separated identifiers relating to each geocoded site (e.g. "Transformer 75658"), one per site geocode record. */
+            /** @description Comma-separated identifiers relating to each geocoded site (e.g. "Transformer 75658"), one per site geocode record. */
             geocode_site_name: string;
-            /** @description Comma separated abbreviations for each site geocode feature (e.g. "PRCL") (SAWG 7.4.1), one per site geocode record. */
+            /** @description Comma-separated abbreviations for each site geocode feature (e.g. "PRCL") (SAWG 7.4.1), one per site geocode record. */
             site_geocode_type_code: string;
-            /** @description Comma separated spatial precision of each site geocode, expressed as a number in the range 1 (unique identification of feature) to 6 (feature associated to region i.e. postcode). */
+            /** @description Comma-separated spatial precision of each site geocode, expressed as a number in the range 1 (unique identification of feature) to 6 (feature associated to region i.e. postcode). */
             reliability_code: string;
-            /** @description Comma separated measurements (metres) of each site geocode from other geocodes associated with the same address persistent identifier. */
+            /** @description Comma-separated measurements (metres) of each site geocode from other geocodes associated with the same address persistent identifier. */
             site_boundary_extent: string;
-            /** @description Comma separated planimetric accuracy of each site geocode. */
+            /** @description Comma-separated planimetric accuracy of each site geocode. */
             site_planimetric_accuracy: string;
-            /** @description Comma separated elevation of each site geocode. This field is not currently populated. */
+            /** @description Comma-separated elevation of each site geocode. This field is not currently populated. */
             elevation: string;
-            /** @description Comma separated longitude of each site geocode (GDA2020). */
+            /** @description Comma-separated longitude of each site geocode (GDA2020). */
             site_longitude: string;
-            /** @description Comma separated latitude of each site geocode (GDA2020). */
+            /** @description Comma-separated latitude of each site geocode (GDA2020). */
             site_latitude: string;
             geocode_type_priority_order: string | number;
-            /** @description Comma separated priority order of each site geocode type, 1 (most precise) to 29 (least precise), one per site geocode record. */
+            /** @description Comma-separated priority order of each site geocode type, 1 (most precise) to 29 (least precise), one per site geocode record. */
             site_geocode_priority_order: string;
             /** @description The name of the locality or suburb. */
             locality_name: string;
@@ -3120,11 +3165,11 @@ export interface components {
             /** @description Describes the class of locality (e.g. Gazetted, topographic feature etc.). Lookup to locality class. */
             locality_class_code: string;
             locality_gnaf_reliability_code: string | number;
-            /** @description Comma separated alias names for the locality or suburb. */
+            /** @description Comma-separated alias names for the locality or suburb. */
             locality_alias_name: string;
-            /** @description Comma separated postcodes, one per locality alias. */
+            /** @description Comma-separated postcodes, one per locality alias. */
             locality_alias_postcode: string;
-            /** @description Comma separated alias type codes, one per locality alias. */
+            /** @description Comma-separated alias type codes, one per locality alias. */
             locality_alias_type_code: string;
             locality_planimetric_accuracy: string | number;
             locality_latitude: string | number;
@@ -3134,7 +3179,7 @@ export interface components {
             /** @description The 2021 mesh block code. */
             mb_2021_code: string;
             /**
-             * @description Comma separated join type codes, one per primary/secondary link on this address. Each is 1 OR 2 when the root address:-
+             * @description Comma-separated join type codes, one per primary/secondary link on this address. Each is 1 OR 2 when the root address:-
              *
              *     Code 1: Automatically generated when the primary and secondary addresses share the same street number, street name (and type) and locality name components.
              *
@@ -3155,13 +3200,13 @@ export interface components {
             street_suffix_code: string;
             gnaf_street_confidence: string | number;
             street_locality_gnaf_reliability_code: string | number;
-            /** @description Comma separated street alias names. e.g. "Poplar". */
+            /** @description Comma-separated street alias names. e.g. "Poplar". */
             street_locality_alias_street_name: string;
-            /** @description Comma separated street type codes, one per street alias. e.g. "Place". */
+            /** @description Comma-separated street type codes, one per street alias. e.g. "Place". */
             street_locality_alias_street_type_code: string;
-            /** @description Comma separated street suffix codes, one per street alias. e.g. "West". */
+            /** @description Comma-separated street suffix codes, one per street alias. e.g. "West". */
             street_locality_alias_street_suffix_code: string;
-            /** @description Comma separated alias type codes, one per street alias. */
+            /** @description Comma-separated alias type codes, one per street alias. */
             street_locality_alias_type_code: string;
             street_locality_boundary_extent: string | number;
             street_locality_planimetric_accuracy: string | number;
@@ -3169,7 +3214,7 @@ export interface components {
             street_locality_longitude: string | number;
             /** @description Abbreviation of the street type. e.g. "St". */
             street_type_name: string;
-            /** @description Comma separated abbreviations of the street type, one per street alias. e.g. "St". */
+            /** @description Comma-separated abbreviations of the street type, one per street alias. e.g. "St". */
             street_locality_alias_street_type_name: string;
         };
         /**
@@ -3276,12 +3321,12 @@ export interface components {
              */
             country: "Netherlands";
             /**
-             * @description 3 letter country code (ISO 3166-1)
+             * @description 3-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso: "NLD";
             /**
-             * @description 2 letter country code (ISO 3166-1)
+             * @description 2-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso_2: "NL";
@@ -3292,7 +3337,7 @@ export interface components {
              */
             line_1: string;
             /**
-             * @description Language represented by 2 letter ISO Code (639-1)
+             * @description Language represented by 2-letter ISO Code (639-1)
              * @enum {string}
              */
             language: "nl";
@@ -3756,12 +3801,12 @@ export interface components {
              */
             country: "Norway" | "Svalbard and Jan Mayen";
             /**
-             * @description 3 letter country code (ISO 3166-1)
+             * @description 3-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso: "NOR" | "SJM";
             /**
-             * @description 2 letter country code (ISO 3166-1)
+             * @description 2-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso_2: "NO" | "SJ";
@@ -3778,7 +3823,7 @@ export interface components {
              */
             line_2: string;
             /**
-             * @description Language represented by 2 letter ISO Code (639-1)
+             * @description Language represented by 2-letter ISO Code (639-1)
              * @enum {string}
              */
             language: "no";
@@ -3894,7 +3939,7 @@ export interface components {
              */
             grunnkretsnavn: string;
             /**
-             * @description Unique 8 digit identifier of a parish.
+             * @description Unique 8-digit identifier of a parish.
              *
              *     Can be empty string `""` if not present.
              */
@@ -3912,7 +3957,7 @@ export interface components {
              */
             organisasjonsnummer: string;
             /**
-             * @description 4 digit code for tettsted (urban settlement).
+             * @description 4-digit code for tettsted (urban settlement).
              *
              *     Can be empty string `""` if not present.
              */
@@ -4153,12 +4198,12 @@ export interface components {
              */
             country: "Denmark";
             /**
-             * @description 3 letter country code (ISO 3166-1)
+             * @description 3-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso: "DNK";
             /**
-             * @description 2 letter country code (ISO 3166-1)
+             * @description 2-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso_2: "DK";
@@ -4181,7 +4226,7 @@ export interface components {
              */
             line_2: string;
             /**
-             * @description Language represented by 2 letter ISO Code (639-1)
+             * @description Language represented by 2-letter ISO Code (639-1)
              * @enum {unknown}
              */
             language: "da";
@@ -4227,7 +4272,7 @@ export interface components {
              *     Can be empty string `""` if not present.
              */
             nedlagt: string;
-            /** @description Four digit street identifier. */
+            /** @description Four-digit street identifier. */
             vejkode: string;
             /** @description Street name. */
             vejnavn: string;
@@ -4323,7 +4368,7 @@ export interface components {
             ddkn_km1: string;
             /** @description Identifier of the 10km cell in which the address is located in Det Danske Kvadratnet (DDKN). */
             ddkn_km10: string;
-            /** @description Four digit identifier of the municipality in which the address is located. */
+            /** @description Four-digit identifier of the municipality in which the address is located. */
             kommunekode: string;
             /** @description Name of the municipality in which the address is located. */
             kommunenavn: string;
@@ -4331,7 +4376,7 @@ export interface components {
             landsdelsnuts3: string;
             /** @description Name of the province in which the address is located. */
             landsdelsnavn: string;
-            /** @description Four digit identifier of the region in which the address is located. */
+            /** @description Four-digit identifier of the region in which the address is located. */
             regionskode: string;
             /** @description Name of the region in which the address is located. */
             regionsnavn: string;
@@ -4371,7 +4416,7 @@ export interface components {
             politikredskode: string;
             /** @description Name of the police district in which the address is located. */
             politikredsnavn: string;
-            /** @description Four digit identifier of the judicial district in which the address is located. */
+            /** @description Four-digit identifier of the judicial district in which the address is located. */
             retskredskode: string;
             /** @description Name of the judicial district in which the address is located. */
             retskredsnavn: string;
@@ -4567,17 +4612,17 @@ export interface components {
              */
             country: "Canada";
             /**
-             * @description 3 letter country code (ISO 3166-1)
+             * @description 3-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso: "CAN";
             /**
-             * @description 2 letter country code (ISO 3166-1)
+             * @description 2-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso_2: "CA";
             /**
-             * @description Language represented by 2 letter ISO Code (639-1)
+             * @description Language represented by 2-letter ISO Code (639-1)
              * @enum {string}
              */
             language: "en" | "fr";
@@ -4866,17 +4911,17 @@ export interface components {
              */
             country: "Belgium";
             /**
-             * @description 3 letter country code (ISO 3166-1)
+             * @description 3-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso: "BEL";
             /**
-             * @description 2 letter country code (ISO 3166-1)
+             * @description 2-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso_2: "BE";
             /**
-             * @description Language represented by 2 letter ISO Code (639-1)
+             * @description Language represented by 2-letter ISO Code (639-1)
              * @enum {string}
              */
             language: "de" | "fr" | "nl";
@@ -5086,17 +5131,17 @@ export interface components {
              */
             country: "South Korea";
             /**
-             * @description 3 letter country code (ISO 3166-1)
+             * @description 3-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso: "KOR";
             /**
-             * @description 2 letter country code (ISO 3166-1)
+             * @description 2-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso_2: "KR";
             /**
-             * @description Language represented by 2 letter ISO Code (639-1)
+             * @description Language represented by 2-letter ISO Code (639-1)
              * @enum {string}
              */
             language: "ko";
@@ -5744,17 +5789,17 @@ export interface components {
              */
             country: "Japan";
             /**
-             * @description 3 letter country code (ISO 3166-1)
+             * @description 3-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso: "JPN";
             /**
-             * @description 2 letter country code (ISO 3166-1)
+             * @description 2-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso_2: "JP";
             /**
-             * @description Language represented by 2 letter ISO Code (639-1)
+             * @description Language represented by 2-letter ISO Code (639-1)
              * @enum {string}
              */
             language: "ja" | "en";
@@ -6112,7 +6157,7 @@ export interface components {
              */
             str_to_alph: string;
             /**
-             * @description Indicates whether the address range for this street contains even numbers, odd numbers, or both.
+             * @description Indicates whether the address range for this street contains even numbers, odd numbers or both.
              *
              *     Can be empty string `""` if not present.
              */
@@ -6648,17 +6693,17 @@ export interface components {
              */
             country: "Austria";
             /**
-             * @description 3 letter country code (ISO 3166-1)
+             * @description 3-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso: "AUT";
             /**
-             * @description 2 letter country code (ISO 3166-1)
+             * @description 2-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso_2: "AT";
             /**
-             * @description Language represented by 2 letter ISO Code (639-1)
+             * @description Language represented by 2-letter ISO Code (639-1)
              * @enum {string}
              */
             language: "de";
@@ -6875,17 +6920,17 @@ export interface components {
              */
             country: "France";
             /**
-             * @description 3 letter country code (ISO 3166-1)
+             * @description 3-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso: "FRA";
             /**
-             * @description 2 letter country code (ISO 3166-1)
+             * @description 2-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso_2: "FR";
             /**
-             * @description Language represented by 2 letter ISO Code (639-1)
+             * @description Language represented by 2-letter ISO Code (639-1)
              * @enum {string}
              */
             language: "fr";
@@ -6896,7 +6941,7 @@ export interface components {
              */
             address: string;
             /**
-             * @description First address line (house number, suffix, and street name).
+             * @description First address line (house number, suffix and street name).
              *
              *     Can be `null` if not present.
              */
@@ -7018,17 +7063,17 @@ export interface components {
              */
             country: "Switzerland" | "Liechtenstein";
             /**
-             * @description 3 letter country code (ISO 3166-1)
+             * @description 3-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso: "CHE" | "LIE";
             /**
-             * @description 2 letter country code (ISO 3166-1)
+             * @description 2-letter country code (ISO 3166-1)
              * @enum {string}
              */
             country_iso_2: "CH" | "LI";
             /**
-             * @description Language represented by 2 letter ISO Code (639-1)
+             * @description Language represented by 2-letter ISO Code (639-1)
              * @enum {string}
              */
             language: "de" | "fr" | "it" | "rm";
@@ -7268,7 +7313,7 @@ export interface components {
             county_code: string;
             /**
              * Unique Property Reference Number
-             * @description UPRN stands for Unique Property Reference Number and is maintained by the Ordnance Survey (OS). Local governments in the UK have allocated a unique number for each land or property.
+             * @description UPRN stands for Unique Property Reference Number and is maintained by the Ordnance Survey (OS). Local governments in the UK have allocated a unique number for each piece of land or property.
              *
              *     Up to 12 digits in length.
              *
@@ -7276,7 +7321,7 @@ export interface components {
              *
              *     May not be available for a small number of Great Britain addresses due to longer update cycles for Ordnance Survey's AddressBase datasets. Returns empty string "" in these instances, as it does for addresses outside the UK.
              *
-             *     Although UPRN takes an integer format, we encode and transmit this data as strings. As a 12-digit number, the UPRN can exceed the maximum safe integer `Number.MAX_SAFE_INTEGER` in most browsers causing this datapoint to be corrupted.
+             *     Although UPRN takes an integer format, we encode and transmit this data as strings. As a 12-digit number, the UPRN can exceed the maximum safe integer `Number.MAX_SAFE_INTEGER` in most browsers causing this data point to be corrupted.
              *
              *     Take special care when storing UPRN. As a 12-digit identifier, you will need 64 bits to encode every possible UPRN value. This means applications like Excel will corrupt cells containing UPRN values.
              */
@@ -7684,10 +7729,142 @@ export interface components {
             dataset?: "pafw";
         };
         /**
+         * Canada Validation Code
+         * @description What validation changed or added when it matched a Canadian address against Canada Post data. An address can carry several codes, or none.
+         *
+         *     | Code | Meaning |
+         *     | --- | --- |
+         *     | `postal_code_assigned` | No postal code was submitted. The returned postal code was assigned from Canada Post data. |
+         *     | `postal_code_corrected` | The submitted postal code was wrong and has been replaced. |
+         *     | `municipality_changed` | The returned municipality differs from the one submitted. |
+         *     | `province_changed` | The returned province or territory differs from the one submitted. |
+         *     | `street_corrected` | The street did not match as submitted and has been standardised to the Canada Post form, for example a direction or street type moved or spelled out differently. |
+         *
+         *     A submitted value is compared without case, accents or spacing, so `Montréal` and `MONTREAL` are the same municipality. Values not submitted are never reported as changed, except the postal code, which is reported as assigned.
+         *
+         *     More codes may be added. Ignore codes you do not recognise.
+         * @enum {string}
+         */
+        SerpCode: "postal_code_assigned" | "postal_code_corrected" | "municipality_changed" | "province_changed" | "street_corrected";
+        /**
+         * Canada Post Validated Address
+         * @description A Canadian address matched against Canada Post address data, refreshed monthly.
+         *
+         *     Conventions:
+         *
+         *     - Returned only for a matched address. The record has no stable identifier.
+         *     - Values are upper case ASCII as Canada Post data spells them. Accents are not returned (`MONTREAL`), and French street types and directions come back in English form after the street name (`NOTRE-DAME ST E`).
+         *     - No field is null. A value not present is an empty string `""`.
+         *     - Validation corrects and assigns postal codes, but a matched address with a correct postal code can still carry the municipality as submitted.
+         * @example {
+         *       "dataset": "serp",
+         *       "country": "Canada",
+         *       "country_iso": "CAN",
+         *       "country_iso_2": "CA",
+         *       "address_line": "100 QUEEN ST W",
+         *       "last_line": "TORONTO ON M5H 2N2",
+         *       "municipality": "TORONTO",
+         *       "province_code": "ON",
+         *       "postal_code": "M5H 2N2",
+         *       "civic_number": "100",
+         *       "unit_number": "",
+         *       "street_name": "QUEEN",
+         *       "street_type": "ST",
+         *       "street_direction": "W",
+         *       "codes": [
+         *         "postal_code_corrected"
+         *       ]
+         *     }
+         */
+        SerpAddress: {
+            /**
+             * @description Identifies the address as validated against Canada Post data
+             * @enum {string}
+             */
+            dataset: "serp";
+            /**
+             * @description Full country names (ISO 3166)
+             * @enum {string}
+             */
+            country: "Canada";
+            /**
+             * @description 3-letter country code (ISO 3166-1)
+             * @enum {string}
+             */
+            country_iso: "CAN";
+            /**
+             * @description 2-letter country code (ISO 3166-1)
+             * @enum {string}
+             */
+            country_iso_2: "CA";
+            /**
+             * @description Standardised delivery address line: civic number and street (`100 QUEEN ST W`). A unit number submitted on the first address line stays on this line.
+             *
+             *     Can be empty string `""` if not present.
+             */
+            address_line: string;
+            /**
+             * @description Standardised last line: municipality, province code and postal code (`TORONTO ON M5H 2N2`).
+             *
+             *     Can be empty string `""` if not present.
+             */
+            last_line: string;
+            /**
+             * @description Municipality.
+             *
+             *     Can be empty string `""` if not present.
+             */
+            municipality: string;
+            /**
+             * @description Two letter province or territory code (`ON`).
+             *
+             *     Can be empty string `""` if not present.
+             */
+            province_code: string;
+            /**
+             * @description Postal code, with a space between the forward sortation area and the local delivery unit (`M5H 2N2`).
+             *
+             *     Can be empty string `""` if not present.
+             */
+            postal_code: string;
+            /**
+             * @description Civic number.
+             *
+             *     Can be empty string `""` if not present.
+             */
+            civic_number: string;
+            /**
+             * @description Unit or suite number.
+             *
+             *     Can be empty string `""` if not present.
+             */
+            unit_number: string;
+            /**
+             * @description Street name.
+             *
+             *     Can be empty string `""` if not present.
+             */
+            street_name: string;
+            /**
+             * @description Street type (`ST`, `AVE`).
+             *
+             *     Can be empty string `""` if not present.
+             */
+            street_type: string;
+            /**
+             * @description Street direction following the street name (`W`).
+             *
+             *     Can be empty string `""` if not present.
+             */
+            street_direction: string;
+            /** @description What validation changed or added. Empty array `[]` when nothing changed. */
+            codes: components["schemas"]["SerpCode"][];
+        };
+        /**
          * Native Record
          * @description The raw dataset record backing an address, exactly as the dataset supplies it. One schema per dataset; `dataset` on the record says which.
          */
-        NativeRecord: components["schemas"]["PafAddress"] | components["schemas"]["MrAddress"] | components["schemas"]["NybAddress"] | components["schemas"]["PafaAddress"] | components["schemas"]["PafwAddress"] | components["schemas"]["AbAddress"] | components["schemas"]["AbpAddress"] | components["schemas"]["UspsAddress"] | components["schemas"]["EcadAddress"] | components["schemas"]["EcafAddress"] | components["schemas"]["HereAddress"] | components["schemas"]["GnafAddress"] | components["schemas"]["KadasterAddress"] | components["schemas"]["KartverketAddress"] | components["schemas"]["SdfiAddress"] | components["schemas"]["CannarAddress"] | components["schemas"]["FodbosaAddress"] | components["schemas"]["MoisAddress"] | components["schemas"]["UpujpAddress"] | components["schemas"]["BevAddress"] | components["schemas"]["BanAddress"] | components["schemas"]["SwtAddress"];
+        NativeRecord: components["schemas"]["PafAddress"] | components["schemas"]["MrAddress"] | components["schemas"]["NybAddress"] | components["schemas"]["PafaAddress"] | components["schemas"]["PafwAddress"] | components["schemas"]["AbAddress"] | components["schemas"]["AbpAddress"] | components["schemas"]["UspsAddress"] | components["schemas"]["EcadAddress"] | components["schemas"]["EcafAddress"] | components["schemas"]["HereAddress"] | components["schemas"]["GnafAddress"] | components["schemas"]["KadasterAddress"] | components["schemas"]["KartverketAddress"] | components["schemas"]["SdfiAddress"] | components["schemas"]["CannarAddress"] | components["schemas"]["FodbosaAddress"] | components["schemas"]["MoisAddress"] | components["schemas"]["UpujpAddress"] | components["schemas"]["BevAddress"] | components["schemas"]["BanAddress"] | components["schemas"]["SwtAddress"] | components["schemas"]["SerpAddress"];
         /**
          * Address
          * @description The standard Ideal Postcodes address, which maps both UK and International addresses.
@@ -7814,7 +7991,7 @@ export interface components {
             county_code: string;
             /**
              * Unique Property Reference Number
-             * @description UPRN stands for Unique Property Reference Number and is maintained by the Ordnance Survey (OS). Local governments in the UK have allocated a unique number for each land or property.
+             * @description UPRN stands for Unique Property Reference Number and is maintained by the Ordnance Survey (OS). Local governments in the UK have allocated a unique number for each piece of land or property.
              *
              *     Up to 12 digits in length.
              *
@@ -7822,7 +7999,7 @@ export interface components {
              *
              *     May not be available for a small number of Great Britain addresses due to longer update cycles for Ordnance Survey's AddressBase datasets. Returns empty string "" in these instances, as it does for addresses outside the UK.
              *
-             *     Although UPRN takes an integer format, we encode and transmit this data as strings. As a 12-digit number, the UPRN can exceed the maximum safe integer `Number.MAX_SAFE_INTEGER` in most browsers causing this datapoint to be corrupted.
+             *     Although UPRN takes an integer format, we encode and transmit this data as strings. As a 12-digit number, the UPRN can exceed the maximum safe integer `Number.MAX_SAFE_INTEGER` in most browsers causing this data point to be corrupted.
              *
              *     Take special care when storing UPRN. As a 12-digit identifier, you will need 64 bits to encode every possible UPRN value. This means applications like Excel will corrupt cells containing UPRN values.
              */
@@ -8006,17 +8183,17 @@ export interface components {
          */
         AvailableContexts: {
             /**
-             * @description 3 letter ISO code
+             * @description 3-letter ISO code
              * @example USA
              */
             iso_3: string;
             /**
-             * @description 2 letter ISO code
+             * @description 2-letter ISO code
              * @example US
              */
             iso_2: string;
             /**
-             * @description Country descriptor to show in Address Finder
+             * @description Country descriptor to show in an address autocomplete widget
              * @example United States
              */
             description: string;
@@ -8324,10 +8501,15 @@ export interface components {
              * @example true
              */
             uspscleanse: boolean;
+            /**
+             * @description Canada: address validation against Canada Post data
+             * @example true
+             */
+            serp: boolean;
         };
         /**
          * API Key Automated Topup
-         * @description Automated topup status
+         * @description Automated top-up status
          */
         ApiKeyAutomatedTopup: {
             /**
@@ -8664,6 +8846,11 @@ export interface components {
                  * @example true
                  */
                 uspscleanse?: boolean;
+                /**
+                 * @description Canada: address validation against Canada Post data
+                 * @example true
+                 */
+                serp?: boolean;
             };
         };
         /** Key Usage */
@@ -8708,79 +8895,105 @@ export interface components {
         };
         /** Address Match */
         GbrCleanseMatch: {
-            /** @description Originally submitted query */
+            /** @description The address searched, which is your query with any `postcode`, `post_town` or `county` from the request appended */
             query: string;
-            /** @description Nearest matching address */
+            /** @description The nearest address. Weak or nonsense input still returns one, so check `confidence` and `fit` before using it */
             match: components["schemas"]["Address"];
-            /** @description The number of addresses we matched to the input. We return the closest match by default. */
+            /** @description The number of candidate addresses the search considered, up to 10. Cleanse returns the closest one. */
             count: number;
-            /** @description A score represented as a number between 1 and 0. Fit compares the address elements present in your query against the matching address elements. It does not incorporate elements you have not presented in the score. Fit and `confidence` are usually equal. Base decisions on `confidence`. */
+            /** @description The share of your input found in the matched address, from 0 to 1. Words the address does not explain lower it, so a wrong address scores a low fit. Elements you leave out do not lower it. Read it alongside `confidence`: a correct address given with little detail and a wrong address can have similar confidence, but the wrong one has the lower fit. */
             fit: number;
-            /** @description A confidence score represented as a number between 1 and 0. 1 indicates a full match. 0 indicates no complete matching elements. */
+            /** @description The share of the matched address that your input confirms, from 0 to 1. Each incorrect, missing or misspelt element lowers it, so an input without a postcode or post town scores lower even when the address is right. It is also lowered when another address matches the input nearly as well. 0 means no element of the matched address appears in the input: the address is a guess, but it is still returned and still costs a lookup. */
             confidence: number;
             /**
-             * @description Match indicator for the organisation
+             * @description How closely the organisation of the matched address appears in the input. FULL: appears in the input in full. PARTIAL: appears with small differences, such as an abbreviation or a typo. INCORRECT: only a trace appears in the input. MISSING: does not appear in the input. NA: the matched address has no such element.
              * @enum {string}
              */
             organisation_match: "FULL" | "PARTIAL" | "INCORRECT" | "MISSING" | "NA";
             /**
-             * @description Match indicator for the premise
+             * @description How closely the premise of the matched address appears in the input. FULL: appears in the input in full. PARTIAL: appears with small differences, such as an abbreviation or a typo. INCORRECT: only a trace appears in the input. MISSING: does not appear in the input. NA: the matched address has no such element.
              * @enum {string}
              */
             premise_match: "FULL" | "PARTIAL" | "INCORRECT" | "MISSING" | "NA";
             /**
-             * @description Match indicator for the postcode
+             * @description How closely the postcode of the matched address appears in the input. FULL: appears in the input in full. PARTIAL: appears with small differences, such as an abbreviation or a typo. INCORRECT: only a trace appears in the input. MISSING: does not appear in the input. NA: the matched address has no such element.
              * @enum {string}
              */
             postcode_match: "FULL" | "PARTIAL" | "INCORRECT" | "MISSING" | "NA";
             /**
-             * @description Match indicator for the street
+             * @description How closely the street of the matched address appears in the input. FULL: appears in the input in full. PARTIAL: appears with small differences, such as an abbreviation or a typo. INCORRECT: only a trace appears in the input. MISSING: does not appear in the input. NA: the matched address has no such element.
              * @enum {string}
              */
             thoroughfare_match: "FULL" | "PARTIAL" | "INCORRECT" | "MISSING" | "NA";
             /**
-             * @description Match indicator for the locality
+             * @description How closely the locality of the matched address appears in the input. FULL: appears in the input in full. PARTIAL: appears with small differences, such as an abbreviation or a typo. INCORRECT: only a trace appears in the input. MISSING: does not appear in the input. NA: the matched address has no such element.
              * @enum {string}
              */
             locality_match: "FULL" | "PARTIAL" | "INCORRECT" | "MISSING" | "NA";
             /**
-             * @description Match indicator for the post_town
+             * @description How closely the post town of the matched address appears in the input. FULL: appears in the input in full. PARTIAL: appears with small differences, such as an abbreviation or a typo. INCORRECT: only a trace appears in the input. MISSING: does not appear in the input. NA: the matched address has no such element.
              * @enum {string}
              */
             post_town_match: "FULL" | "PARTIAL" | "INCORRECT" | "MISSING" | "NA";
         };
-        /** No Address Match */
+        /**
+         * No Address Match
+         * @description Returned only when the input is too short to search or the search finds no candidate. Free. Weak input usually returns an Address Match with low scores instead.
+         */
         GbrCleanseNoMatch: {
-            /** @description Originally submitted query */
+            /** @description Always an empty string on a no-match */
             query: string;
             /**
-             * @description Nearest matching address
+             * @description Always null. The input was too short to search or the search found no candidate
              * @enum {object|null}
              */
             match: never | null;
-            /** @enum {integer} */
+            /**
+             * @description Always 0
+             * @enum {integer}
+             */
             count: 0;
             /**
              * Format: float
+             * @description Always 0
              * @enum {number}
              */
             fit: 0;
             /**
              * Format: float
+             * @description Always 0
              * @enum {number}
              */
             confidence: 0;
-            /** @enum {string} */
+            /**
+             * @description Always NO_MATCH
+             * @enum {string}
+             */
             organisation_match: "NO_MATCH";
-            /** @enum {string} */
+            /**
+             * @description Always NO_MATCH
+             * @enum {string}
+             */
             premise_match: "NO_MATCH";
-            /** @enum {string} */
+            /**
+             * @description Always NO_MATCH
+             * @enum {string}
+             */
             postcode_match: "NO_MATCH";
-            /** @enum {string} */
+            /**
+             * @description Always NO_MATCH
+             * @enum {string}
+             */
             thoroughfare_match: "NO_MATCH";
-            /** @enum {string} */
+            /**
+             * @description Always NO_MATCH
+             * @enum {string}
+             */
             locality_match: "NO_MATCH";
-            /** @enum {string} */
+            /**
+             * @description Always NO_MATCH
+             * @enum {string}
+             */
             post_town_match: "NO_MATCH";
         };
         /** Address Cleanse Response */
@@ -8929,7 +9142,7 @@ export interface components {
         place_descriptive_name: string;
         /**
          * Country
-         * @description 3 letter country code (ISO 3166-1)
+         * @description 3-letter country code (ISO 3166-1)
          * @example GBR
          */
         place_country_iso: string;
@@ -9021,7 +9234,7 @@ export interface components {
             latitude: components["schemas"]["Latitude"];
             longitude: components["schemas"]["Longitude"];
             /**
-             * @description GeoNames single letter feature class (http://www.geonames.org/export/codes.html). Only two are indexed
+             * @description GeoNames single-letter feature class (http://www.geonames.org/export/codes.html). Only two are indexed
              *
              *       - `A` Country, state, region
              *       - `P` City, village
@@ -9030,9 +9243,9 @@ export interface components {
             feature_class: "A" | "P";
             /** @description Full GeoNames feature code (http://www.geonames.org/export/codes.html) */
             feature_code: string;
-            /** @description 2 letter ISO country code. Empty string if not available */
+            /** @description 2-letter ISO country code. Empty string if not available */
             country_code: string;
-            /** @description 3 letter ISO country code derived from `country_code`. Empty string if the country cannot be resolved */
+            /** @description 3-letter ISO country code derived from `country_code`. Empty string if the country cannot be resolved */
             country_iso: string;
             /** @description List of other country codes mapping to this place */
             cc2: string[];
@@ -9058,7 +9271,7 @@ export interface components {
             admin3_code: string;
             /** @description Code for fourth level administrative division */
             admin4_code: string;
-            /** @description Population at place. Represented as a string as it can be larger than a 32 bit integer */
+            /** @description Population at place. Represented as a string as it can be larger than a 32-bit integer */
             population: string;
             /**
              * Format: int32
@@ -9173,7 +9386,7 @@ export interface components {
              */
             createdAt: string;
             /**
-             * @description Licensee individual or organisation name
+             * @description Licensee individual or company name
              * @example Qwerty Widgets Limited
              */
             name: string;
@@ -9238,7 +9451,7 @@ export interface components {
          */
         LicenseeEditable: {
             /**
-             * @description Licensee individual or organisation name
+             * @description Licensee individual or company name
              * @example Qwerty Widgets Limited
              */
             name?: string;
@@ -9280,6 +9493,39 @@ export interface components {
             code: 2000;
             /** @enum {string} */
             message: "Success";
+        };
+        /**
+         * Licensee Update
+         * @description Licensee fields that can be changed after creation. The name is fixed at creation
+         */
+        LicenseeUpdate: {
+            /**
+             * @description Licensee's first, second and third line address as well as post town concatenated by commas
+             * @example 12 High Street, Manchester
+             */
+            address?: string;
+            /**
+             * @description Licensee's postcode
+             * @example BR8 7RE
+             */
+            postcode?: string;
+            /**
+             * @description A list of allowed URLs. An empty list disables the check.
+             *
+             *     A request is allowed when its `Origin` or `Referer` header matches an entry. Use one of these formats:
+             *
+             *     - `https://www.example.com` allows one site. Scheme and host must match
+             *     - `*.example.com` allows the domain and all its subdomains
+             */
+            whitelist?: string[];
+            daily?: {
+                /**
+                 * Format: int32
+                 * @description The maximum number of lookups this licensee can perform in a day. `null` indicates the limit is not active
+                 * @example 10000
+                 */
+                limit?: number | null;
+            };
         };
         /** Config Object */
         Config: {
@@ -9374,7 +9620,10 @@ export interface components {
         };
         /** Email Object */
         Email: {
-            /** @enum {string} */
+            /**
+             * @description `not_deliverable` when the address was found not to accept email, otherwise `deliverable`. Agrees with `deliverable`
+             * @enum {string}
+             */
             result: "deliverable" | "not_deliverable";
             /** @description Returns `true` if the email can be delivered */
             deliverable: boolean;
@@ -9382,7 +9631,7 @@ export interface components {
             disposable: boolean;
             /** @description Returns `true` if the email originates from a free service like Outlook or Gmail. */
             free: boolean;
-            /** @description Returns `true` if email address represents an organisational role like `admin`, `support`, `postmaster` etc */
+            /** @description Returns `true` if the address belongs to a role rather than a person, such as `admin`, `support` or `postmaster` */
             role: boolean;
             /** @description Returns `true` if this domain accepts all emails regardless of username */
             catchall: boolean;
@@ -9396,7 +9645,10 @@ export interface components {
         };
         /** Unknown Email Object */
         UnknownEmail: {
-            /** @enum {string} */
+            /**
+             * @description `unknown`: the address could not be checked. Every other field is null and `suggestions` is empty
+             * @enum {string}
+             */
             result: "unknown";
             /**
              * @description Deliverability is not known
@@ -9466,7 +9718,10 @@ export interface components {
         } | null;
         /** Phone Number Object */
         PhoneNumber: {
-            /** @enum {boolean} */
+            /**
+             * @description `true`: the number is a valid phone number, described by the other fields
+             * @enum {boolean}
+             */
             valid: true;
             /**
              * @description Phone number formatted to local standard
@@ -9479,12 +9734,12 @@ export interface components {
              */
             international_format: string;
             /**
-             * @description Country code in 3 letter ISO format
+             * @description Country code in 3-letter ISO format
              * @example GBR
              */
             iso_country: string;
             /**
-             * @description Country code in 2 letter ISO format
+             * @description Country code in 2-letter ISO format
              * @example GB
              */
             iso_country_2: string;
@@ -9500,7 +9755,10 @@ export interface components {
         };
         /** Invalid Phone Number Object */
         InvalidPhoneNumber: {
-            /** @enum {boolean} */
+            /**
+             * @description `false`: the number cannot be parsed or is not a valid phone number. Every other field is null
+             * @enum {boolean}
+             */
             valid: false;
             /**
              * @description Phone number formatted to local standard
@@ -9513,12 +9771,12 @@ export interface components {
              */
             international_format: null;
             /**
-             * @description Country code in 3 letter ISO format
+             * @description Country code in 3-letter ISO format
              * @enum {string|null}
              */
             iso_country: null;
             /**
-             * @description Country code in 2 letter ISO format
+             * @description Country code in 2-letter ISO format
              * @enum {string|null}
              */
             iso_country_2: null;
@@ -9564,9 +9822,9 @@ export interface components {
         /**
          * @description **Restrict Result Fields**
          *
-         *     Comma separated whitelist of address elements to return.
+         *     Comma-separated list of the address elements to return.
          *
-         *     E.g. `filter=line_1,line_2,line_3` returns only the `line_1`, `line_2` and `line_3` address elements in your response.
+         *     For example, `line_1,line_2,line_3` returns only the `line_1`, `line_2` and `line_3` address elements in your response.
          * @example line_1,line_2,line_3
          */
         FilterParam: string;
@@ -9582,12 +9840,10 @@ export interface components {
         /**
          * @description **Tags**
          *
-         *     A comma separated list of tags to query over.
+         *     A comma-separated list of tags to record against the lookups this request charges, such as the page or form it came from.
          *
-         *     Useful if you want to specify the circumstances in which the request was made.
-         *
-         *     If you specify multiple tags, the response comprises only requests that satisfy all of them. Searching `"foo,bar"` queries only requests tagged both `"foo"` and `"bar"`.
-         * @example foo,bar
+         *     They appear in key logs, and key usage can be filtered by them.
+         * @example checkout,mobile
          */
         TagsParam: string;
         /**
@@ -9647,10 +9903,17 @@ export interface components {
         /**
          * @description **End Timestamp**
          *
-         *     An end date/time in the form of a UNIX Timestamp in milliseconds. E.g.  `1418556477882`
+         *     An end date/time in the form of a UNIX Timestamp in milliseconds. E.g. `1418556477882`
          * @example 1418556492651
          */
         EndParam: number;
+        /**
+         * @description **Tags**
+         *
+         *     A comma-separated list of tags. Counts only lookups that were recorded with every tag listed, so `checkout,mobile` counts lookups tagged both `checkout` and `mobile`.
+         * @example checkout,mobile
+         */
+        UsageTagsParam: string;
         /**
          * @description **Licensee Key**
          *
@@ -9689,7 +9952,7 @@ export interface components {
          *
          *     Restrict search to a geospatial box determined by the "top-left" and "bottom-right" geolocations.
          *
-         *     Supply 4 comma separated values ordered `top_left_lon,top_left_lat,bottom_right_lon,bottom_right_lat`. The top-left longitude must be less than the bottom-right longitude, and the top-left latitude greater than the bottom-right latitude. A box which fails either check is ignored.
+         *     Supply 4 comma-separated values ordered `top_left_lon,top_left_lat,bottom_right_lon,bottom_right_lat`. The top-left longitude must be less than the bottom-right longitude, and the top-left latitude greater than the bottom-right latitude. A box which fails either check is ignored.
          *
          *     Only one geospatial box can be provided.
          * @example -2.096,57.15,-2.095,57.14
@@ -9737,7 +10000,7 @@ export interface components {
         /**
          * @description **Filter by UPRN**
          *
-         *     Does not accept comma separated terms. Only a single term is permitted.
+         *     Does not accept comma-separated terms. Only a single term is permitted.
          * @example 100023336956
          */
         UPRNParam: number;
@@ -9814,21 +10077,21 @@ export interface components {
         /**
          * @description **Filter by postal code**
          *
-         *     Restrict results to addresses with a matching full postal code. Case, spaces and hyphens are ignored. For US addresses the full postal code is the nine digit ZIP+4 (`941021234`); filter on `postal_code_3` for a five digit ZIP.
+         *     Restrict results to addresses with a matching full postal code. Case, spaces and hyphens are ignored. For US addresses the full postal code is the nine-digit ZIP+4 (`941021234`); filter on `postal_code_3` for a five-digit ZIP.
          * @example 94102-1234
          */
         PostalCodeParam: string;
         /**
          * @description **Filter by postal code prefix**
          *
-         *     Restrict results to addresses whose postal code starts with the given segment. For US addresses this is the three digit ZIP prefix (sectional center), e.g. `941` for San Francisco.
+         *     Restrict results to addresses whose postal code starts with the given segment. For US addresses this is the three-digit ZIP prefix (sectional center), e.g. `941` for San Francisco.
          * @example 941
          */
         PostalCode2Param: string;
         /**
          * @description **Filter by short postal code**
          *
-         *     Restrict results to addresses with a matching short postal code. For US addresses this is the five digit ZIP code.
+         *     Restrict results to addresses with a matching short postal code. For US addresses this is the five-digit ZIP code.
          * @example 94102
          */
         PostalCode3Param: string;
@@ -9849,28 +10112,28 @@ export interface components {
         /**
          * @description **Filter by state code**
          *
-         *     Restrict results to addresses with a matching state or region code, e.g. the two letter USPS state abbreviation `CA`. Case is ignored.
+         *     Restrict results to addresses with a matching state or region code, e.g. the two-letter USPS state abbreviation `CA`. Case is ignored.
          * @example CA
          */
         StateCodeParam: string;
         /**
          * @description **Bias by postal code**
          *
-         *     Boost addresses with a matching full postal code (nine digit ZIP+4 for US addresses). Unmatched addresses still appear, ranked lower.
+         *     Boost addresses with a matching full postal code (nine-digit ZIP+4 for US addresses). Unmatched addresses still appear, ranked lower.
          * @example 94102-1234
          */
         BiasPostalCodeParam: string;
         /**
          * @description **Bias by postal code prefix**
          *
-         *     Boost addresses whose postal code starts with the given segment (three digit ZIP prefix for US addresses).
+         *     Boost addresses whose postal code starts with the given segment (three-digit ZIP prefix for US addresses).
          * @example 941
          */
         BiasPostalCode2Param: string;
         /**
          * @description **Bias by short postal code**
          *
-         *     Boost addresses with a matching short postal code (five digit ZIP for US addresses).
+         *     Boost addresses with a matching short postal code (five-digit ZIP for US addresses).
          * @example 94102
          */
         BiasPostalCode3Param: string;
@@ -9930,15 +10193,15 @@ export interface components {
         /**
          * @description **Filter by Country**
          *
-         *     Filter by country ISO code. Uses 3 letter country code (ISO 3166-1) standard.
+         *     Filter by country ISO code. Uses 3-letter country code (ISO 3166-1) standard.
          *
-         *     Filter by multiple countries with a comma separated list. E.g. `GBR,IRL`
+         *     Filter by multiple countries with a comma-separated list. E.g. `GBR,IRL`
          * @example GBR
          */
         CountryIsoParam: string;
         /**
          * @description **Bias by country ISO code**
-         *     Boost addresses in the given country, as a 3 letter ISO 3166-1 code.
+         *     Boost addresses in the given country, as a 3-letter ISO 3166-1 code.
          *     Bias by multiple countries with a comma-separated list, e.g. `GBR,IRL`.
          * @example GBR
          */
@@ -9979,9 +10242,9 @@ export interface operations {
                 /**
                  * @description **Restrict Result Fields**
                  *
-                 *     Comma separated whitelist of address elements to return.
+                 *     Comma-separated list of the address elements to return.
                  *
-                 *     E.g. `filter=line_1,line_2,line_3` returns only the `line_1`, `line_2` and `line_3` address elements in your response.
+                 *     For example, `line_1,line_2,line_3` returns only the `line_1`, `line_2` and `line_3` address elements in your response.
                  * @example line_1,line_2,line_3
                  */
                 filter?: components["parameters"]["FilterParam"];
@@ -9997,12 +10260,10 @@ export interface operations {
                 /**
                  * @description **Tags**
                  *
-                 *     A comma separated list of tags to query over.
+                 *     A comma-separated list of tags to record against the lookups this request charges, such as the page or form it came from.
                  *
-                 *     Useful if you want to specify the circumstances in which the request was made.
-                 *
-                 *     If you specify multiple tags, the response comprises only requests that satisfy all of them. Searching `"foo,bar"` queries only requests tagged both `"foo"` and `"bar"`.
-                 * @example foo,bar
+                 *     They appear in key logs, and key usage can be filtered by them.
+                 * @example checkout,mobile
                  */
                 tags?: components["parameters"]["TagsParam"];
                 /**
@@ -10091,9 +10352,9 @@ export interface operations {
                 /**
                  * @description **Restrict Result Fields**
                  *
-                 *     Comma separated whitelist of address elements to return.
+                 *     Comma-separated list of the address elements to return.
                  *
-                 *     E.g. `filter=line_1,line_2,line_3` returns only the `line_1`, `line_2` and `line_3` address elements in your response.
+                 *     For example, `line_1,line_2,line_3` returns only the `line_1`, `line_2` and `line_3` address elements in your response.
                  * @example line_1,line_2,line_3
                  */
                 filter?: components["parameters"]["FilterParam"];
@@ -10161,9 +10422,9 @@ export interface operations {
                 /**
                  * @description **Restrict Result Fields**
                  *
-                 *     Comma separated whitelist of address elements to return.
+                 *     Comma-separated list of the address elements to return.
                  *
-                 *     E.g. `filter=line_1,line_2,line_3` returns only the `line_1`, `line_2` and `line_3` address elements in your response.
+                 *     For example, `line_1,line_2,line_3` returns only the `line_1`, `line_2` and `line_3` address elements in your response.
                  * @example line_1,line_2,line_3
                  */
                 filter?: components["parameters"]["FilterParam"];
@@ -10406,21 +10667,17 @@ export interface operations {
                 /**
                  * @description **End Timestamp**
                  *
-                 *     An end date/time in the form of a UNIX Timestamp in milliseconds. E.g.  `1418556477882`
+                 *     An end date/time in the form of a UNIX Timestamp in milliseconds. E.g. `1418556477882`
                  * @example 1418556492651
                  */
                 end?: components["parameters"]["EndParam"];
                 /**
                  * @description **Tags**
                  *
-                 *     A comma separated list of tags to query over.
-                 *
-                 *     Useful if you want to specify the circumstances in which the request was made.
-                 *
-                 *     If you specify multiple tags, the response comprises only requests that satisfy all of them. Searching `"foo,bar"` queries only requests tagged both `"foo"` and `"bar"`.
-                 * @example foo,bar
+                 *     A comma-separated list of tags. Counts only lookups that were recorded with every tag listed, so `checkout,mobile` counts lookups tagged both `checkout` and `mobile`.
+                 * @example checkout,mobile
                  */
-                tags?: components["parameters"]["TagsParam"];
+                tags?: components["parameters"]["UsageTagsParam"];
                 /**
                  * @description **Licensee Key**
                  *
@@ -10487,7 +10744,7 @@ export interface operations {
                 /**
                  * @description **End Timestamp**
                  *
-                 *     An end date/time in the form of a UNIX Timestamp in milliseconds. E.g.  `1418556477882`
+                 *     An end date/time in the form of a UNIX Timestamp in milliseconds. E.g. `1418556477882`
                  * @example 1418556492651
                  */
                 end?: components["parameters"]["EndParam"];
@@ -10554,12 +10811,10 @@ export interface operations {
                 /**
                  * @description **Tags**
                  *
-                 *     A comma separated list of tags to query over.
+                 *     A comma-separated list of tags to record against the lookups this request charges, such as the page or form it came from.
                  *
-                 *     Useful if you want to specify the circumstances in which the request was made.
-                 *
-                 *     If you specify multiple tags, the response comprises only requests that satisfy all of them. Searching `"foo,bar"` queries only requests tagged both `"foo"` and `"bar"`.
-                 * @example foo,bar
+                 *     They appear in key logs, and key usage can be filtered by them.
+                 * @example checkout,mobile
                  */
                 tags?: components["parameters"]["TagsParam"];
                 /**
@@ -10587,19 +10842,19 @@ export interface operations {
                 "application/json": {
                     /**
                      * @description Freeform address input to cleanse
-                     * @example 10 Downing Street, London, SW2A 2BN
+                     * @example 9 Malyons Road, Hextable, BR8 7RE
                      */
                     query: string;
                     /**
                      * @description Optionally specify the postal code for the address.
-                     * @example SW1A 2BN
+                     * @example BR8 7RE
                      */
                     postcode?: string;
                     /**
                      * @description Optionally specify the city or town of the address.
                      *
                      *     This should be the "post town" of the address.
-                     * @example London
+                     * @example Swanley
                      */
                     post_town?: string;
                     /**
@@ -10702,7 +10957,7 @@ export interface operations {
                  *
                  *     Restrict search to a geospatial box determined by the "top-left" and "bottom-right" geolocations.
                  *
-                 *     Supply 4 comma separated values ordered `top_left_lon,top_left_lat,bottom_right_lon,bottom_right_lat`. The top-left longitude must be less than the bottom-right longitude, and the top-left latitude greater than the bottom-right latitude. A box which fails either check is ignored.
+                 *     Supply 4 comma-separated values ordered `top_left_lon,top_left_lat,bottom_right_lon,bottom_right_lat`. The top-left longitude must be less than the bottom-right longitude, and the top-left latitude greater than the bottom-right latitude. A box which fails either check is ignored.
                  *
                  *     Only one geospatial box can be provided.
                  * @example -2.096,57.15,-2.095,57.14
@@ -10750,7 +11005,7 @@ export interface operations {
                 /**
                  * @description **Filter by UPRN**
                  *
-                 *     Does not accept comma separated terms. Only a single term is permitted.
+                 *     Does not accept comma-separated terms. Only a single term is permitted.
                  * @example 100023336956
                  */
                 uprn?: components["parameters"]["UPRNParam"];
@@ -10827,21 +11082,21 @@ export interface operations {
                 /**
                  * @description **Filter by postal code**
                  *
-                 *     Restrict results to addresses with a matching full postal code. Case, spaces and hyphens are ignored. For US addresses the full postal code is the nine digit ZIP+4 (`941021234`); filter on `postal_code_3` for a five digit ZIP.
+                 *     Restrict results to addresses with a matching full postal code. Case, spaces and hyphens are ignored. For US addresses the full postal code is the nine-digit ZIP+4 (`941021234`); filter on `postal_code_3` for a five-digit ZIP.
                  * @example 94102-1234
                  */
                 postal_code?: components["parameters"]["PostalCodeParam"];
                 /**
                  * @description **Filter by postal code prefix**
                  *
-                 *     Restrict results to addresses whose postal code starts with the given segment. For US addresses this is the three digit ZIP prefix (sectional center), e.g. `941` for San Francisco.
+                 *     Restrict results to addresses whose postal code starts with the given segment. For US addresses this is the three-digit ZIP prefix (sectional center), e.g. `941` for San Francisco.
                  * @example 941
                  */
                 postal_code_2?: components["parameters"]["PostalCode2Param"];
                 /**
                  * @description **Filter by short postal code**
                  *
-                 *     Restrict results to addresses with a matching short postal code. For US addresses this is the five digit ZIP code.
+                 *     Restrict results to addresses with a matching short postal code. For US addresses this is the five-digit ZIP code.
                  * @example 94102
                  */
                 postal_code_3?: components["parameters"]["PostalCode3Param"];
@@ -10862,28 +11117,28 @@ export interface operations {
                 /**
                  * @description **Filter by state code**
                  *
-                 *     Restrict results to addresses with a matching state or region code, e.g. the two letter USPS state abbreviation `CA`. Case is ignored.
+                 *     Restrict results to addresses with a matching state or region code, e.g. the two-letter USPS state abbreviation `CA`. Case is ignored.
                  * @example CA
                  */
                 state_code?: components["parameters"]["StateCodeParam"];
                 /**
                  * @description **Bias by postal code**
                  *
-                 *     Boost addresses with a matching full postal code (nine digit ZIP+4 for US addresses). Unmatched addresses still appear, ranked lower.
+                 *     Boost addresses with a matching full postal code (nine-digit ZIP+4 for US addresses). Unmatched addresses still appear, ranked lower.
                  * @example 94102-1234
                  */
                 bias_postal_code?: components["parameters"]["BiasPostalCodeParam"];
                 /**
                  * @description **Bias by postal code prefix**
                  *
-                 *     Boost addresses whose postal code starts with the given segment (three digit ZIP prefix for US addresses).
+                 *     Boost addresses whose postal code starts with the given segment (three-digit ZIP prefix for US addresses).
                  * @example 941
                  */
                 bias_postal_code_2?: components["parameters"]["BiasPostalCode2Param"];
                 /**
                  * @description **Bias by short postal code**
                  *
-                 *     Boost addresses with a matching short postal code (five digit ZIP for US addresses).
+                 *     Boost addresses with a matching short postal code (five-digit ZIP for US addresses).
                  * @example 94102
                  */
                 bias_postal_code_3?: components["parameters"]["BiasPostalCode3Param"];
@@ -10970,12 +11225,10 @@ export interface operations {
                 /**
                  * @description **Tags**
                  *
-                 *     A comma separated list of tags to query over.
+                 *     A comma-separated list of tags to record against the lookups this request charges, such as the page or form it came from.
                  *
-                 *     Useful if you want to specify the circumstances in which the request was made.
-                 *
-                 *     If you specify multiple tags, the response comprises only requests that satisfy all of them. Searching `"foo,bar"` queries only requests tagged both `"foo"` and `"bar"`.
-                 * @example foo,bar
+                 *     They appear in key logs, and key usage can be filtered by them.
+                 * @example checkout,mobile
                  */
                 tags?: components["parameters"]["TagsParam"];
                 /**
@@ -11067,9 +11320,9 @@ export interface operations {
                 /**
                  * @description **Restrict Result Fields**
                  *
-                 *     Comma separated whitelist of address elements to return.
+                 *     Comma-separated list of the address elements to return.
                  *
-                 *     E.g. `filter=line_1,line_2,line_3` returns only the `line_1`, `line_2` and `line_3` address elements in your response.
+                 *     For example, `line_1,line_2,line_3` returns only the `line_1`, `line_2` and `line_3` address elements in your response.
                  * @example line_1,line_2,line_3
                  */
                 filter?: components["parameters"]["FilterParam"];
@@ -11133,7 +11386,7 @@ export interface operations {
                 /**
                  * @description **Filter by UPRN**
                  *
-                 *     Does not accept comma separated terms. Only a single term is permitted.
+                 *     Does not accept comma-separated terms. Only a single term is permitted.
                  * @example 100023336956
                  */
                 uprn?: components["parameters"]["UPRNParam"];
@@ -11164,7 +11417,7 @@ export interface operations {
                  *
                  *     Restrict search to a geospatial box determined by the "top-left" and "bottom-right" geolocations.
                  *
-                 *     Supply 4 comma separated values ordered `top_left_lon,top_left_lat,bottom_right_lon,bottom_right_lat`. The top-left longitude must be less than the bottom-right longitude, and the top-left latitude greater than the bottom-right latitude. A box which fails either check is ignored.
+                 *     Supply 4 comma-separated values ordered `top_left_lon,top_left_lat,bottom_right_lon,bottom_right_lat`. The top-left longitude must be less than the bottom-right longitude, and the top-left latitude greater than the bottom-right latitude. A box which fails either check is ignored.
                  *
                  *     Only one geospatial box can be provided.
                  * @example -2.096,57.15,-2.095,57.14
@@ -11230,12 +11483,10 @@ export interface operations {
                 /**
                  * @description **Tags**
                  *
-                 *     A comma separated list of tags to query over.
+                 *     A comma-separated list of tags to record against the lookups this request charges, such as the page or form it came from.
                  *
-                 *     Useful if you want to specify the circumstances in which the request was made.
-                 *
-                 *     If you specify multiple tags, the response comprises only requests that satisfy all of them. Searching `"foo,bar"` queries only requests tagged both `"foo"` and `"bar"`.
-                 * @example foo,bar
+                 *     They appear in key logs, and key usage can be filtered by them.
+                 * @example checkout,mobile
                  */
                 tags?: components["parameters"]["TagsParam"];
                 /**
@@ -11313,15 +11564,15 @@ export interface operations {
                 /**
                  * @description **Filter by Country**
                  *
-                 *     Filter by country ISO code. Uses 3 letter country code (ISO 3166-1) standard.
+                 *     Filter by country ISO code. Uses 3-letter country code (ISO 3166-1) standard.
                  *
-                 *     Filter by multiple countries with a comma separated list. E.g. `GBR,IRL`
+                 *     Filter by multiple countries with a comma-separated list. E.g. `GBR,IRL`
                  * @example GBR
                  */
                 country_iso?: components["parameters"]["CountryIsoParam"];
                 /**
                  * @description **Bias by country ISO code**
-                 *     Boost addresses in the given country, as a 3 letter ISO 3166-1 code.
+                 *     Boost addresses in the given country, as a 3-letter ISO 3166-1 code.
                  *     Bias by multiple countries with a comma-separated list, e.g. `GBR,IRL`.
                  * @example GBR
                  */
@@ -11391,12 +11642,10 @@ export interface operations {
                 /**
                  * @description **Tags**
                  *
-                 *     A comma separated list of tags to query over.
+                 *     A comma-separated list of tags to record against the lookups this request charges, such as the page or form it came from.
                  *
-                 *     Useful if you want to specify the circumstances in which the request was made.
-                 *
-                 *     If you specify multiple tags, the response comprises only requests that satisfy all of them. Searching `"foo,bar"` queries only requests tagged both `"foo"` and `"bar"`.
-                 * @example foo,bar
+                 *     They appear in key logs, and key usage can be filtered by them.
+                 * @example checkout,mobile
                  */
                 tags?: components["parameters"]["TagsParam"];
             };
@@ -11645,7 +11894,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LicenseeEditable"];
+                "application/json": components["schemas"]["LicenseeUpdate"];
             };
         };
         responses: {
@@ -12117,12 +12366,10 @@ export interface operations {
                 /**
                  * @description **Tags**
                  *
-                 *     A comma separated list of tags to query over.
+                 *     A comma-separated list of tags to record against the lookups this request charges, such as the page or form it came from.
                  *
-                 *     Useful if you want to specify the circumstances in which the request was made.
-                 *
-                 *     If you specify multiple tags, the response comprises only requests that satisfy all of them. Searching `"foo,bar"` queries only requests tagged both `"foo"` and `"bar"`.
-                 * @example foo,bar
+                 *     They appear in key logs, and key usage can be filtered by them.
+                 * @example checkout,mobile
                  */
                 tags?: components["parameters"]["TagsParam"];
             };
@@ -12175,12 +12422,10 @@ export interface operations {
                 /**
                  * @description **Tags**
                  *
-                 *     A comma separated list of tags to query over.
+                 *     A comma-separated list of tags to record against the lookups this request charges, such as the page or form it came from.
                  *
-                 *     Useful if you want to specify the circumstances in which the request was made.
-                 *
-                 *     If you specify multiple tags, the response comprises only requests that satisfy all of them. Searching `"foo,bar"` queries only requests tagged both `"foo"` and `"bar"`.
-                 * @example foo,bar
+                 *     They appear in key logs, and key usage can be filtered by them.
+                 * @example checkout,mobile
                  */
                 tags?: components["parameters"]["TagsParam"];
             };
