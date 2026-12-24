@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.5.0 (2026-12-24)
+
+### Minor Changes
+
+- Address cleanse documents the `GGY` (Guernsey), `JEY` (Jersey) and `IMN` (Isle of Man) contexts. Each returns only addresses in that territory
+- `umprn` is typed as an integer or `""`, the values the API returns. It was a number or any string
+- Postcode lookup says that results come 100 per page, and which field identifies each Multiple Residence row
+- Retrieve config URL and cURL samples no longer send `user_token`: the request needs no Management Key
+
 ## 5.4.0 (2026-12-15)
 
 ### Minor Changes

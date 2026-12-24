@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * Lookup Postcode
-         * @description Returns the complete list of addresses for a postcode. Postcode searches are space and case insensitive.
+         * @description Returns the addresses at a postcode, 100 per page. Most postcodes fit on one page; see [Paging](#paging) for the few that do not. Postcode searches are space and case insensitive.
          *
          *     Each request looks up one postcode. To extract the addresses for several postcodes, send one request per postcode.
          *
@@ -51,7 +51,7 @@ export interface paths {
          *
          *     ## Multiple Residence
          *
-         *     With Multiple Residence on your key, each household in a shared building is its own row after the building's PAF row. The rows share the building's `udprn` and usually its `uprn`, and differ by `umprn`. Key each row on `umprn` where it is set, not `udprn`.
+         *     With Multiple Residence on your key, each household in a shared building is its own row after the building's PAF row. The rows share the building's `udprn` and usually its `uprn`, and differ by `umprn`. The PAF row has `umprn` `""`. Key each row on `id`, which is unique on every row, or on `umprn` where it is not empty, never on `udprn`.
          *
          *     ## Welsh addresses
          *
@@ -290,6 +290,8 @@ export interface paths {
          *     ## Countries
          *
          *     Cleanse defaults to the UK. Pass `context` with an ISO 3166-1 alpha-3 country code to cleanse an address elsewhere, e.g. `context=USA` or `context=FRA`. The address datasets your key is licensed for decide which countries it can cleanse.
+         *
+         *     Guernsey (`GGY`), Jersey (`JEY`) and the Isle of Man (`IMN`) are cleansed against Royal Mail data and need the same access as `GBR`. Each returns only addresses in that territory, so an address from elsewhere comes back as a weak match. `GBR` covers all three, unless your key has AddressBase enabled: AddressBase holds Great Britain only.
          *
          *     In Canada (`context=CAN`), cleanse is SERP certified under Canada Post's Software Evaluation and Recognition Program: a key with `serp` enabled cleanses against Canada Post address data, and `match.native` carries the validation record. Without it, Canada cleanses against the National Address Register (NAR).
          *
@@ -7339,9 +7341,9 @@ export interface components {
              * UMPRN
              * @description A small minority of individual premises (as identified by a UDPRN) may have multiple occupants behind the same letterbox. These are known as Multiple Residence occupants and can be queried via the Multiple Residence dataset. Simple, unique reference number for each Multiple Residence occupant.
              *
-             *     Note: this will be an empty string `""` when not used.
+             *     An integer on a Multiple Residence household row. An empty string `""` on every other row, including the building's PAF row. Use `id` for an identifier present on every address.
              */
-            umprn: string | number;
+            umprn: number | "";
             /**
              * Postcode Outward
              * @description The first part of a postcode is known as the outward code. e.g. The outward code of BR8 7RE is BR8. Enables mail to be sorted to the correct local area for delivery. This part of the code contains the area and the district to which the mail is to be delivered, e.g. 'PO1', 'SW1A' or 'B23'.
@@ -8017,9 +8019,9 @@ export interface components {
              * UMPRN
              * @description A small minority of individual premises (as identified by a UDPRN) may have multiple occupants behind the same letterbox. These are known as Multiple Residence occupants and can be queried via the Multiple Residence dataset. Simple, unique reference number for each Multiple Residence occupant.
              *
-             *     Note: this will be an empty string `""` when not used.
+             *     An integer on a Multiple Residence household row. An empty string `""` on every other row, including the building's PAF row. Use `id` for an identifier present on every address.
              */
-            umprn: string | number;
+            umprn: number | "";
             /**
              * Postcode Outward
              * @description The first part of a postcode is known as the outward code. e.g. The outward code of BR8 7RE is BR8. Enables mail to be sorted to the correct local area for delivery. This part of the code contains the area and the district to which the mail is to be delivered, e.g. 'PO1', 'SW1A' or 'B23'.
@@ -9831,7 +9833,7 @@ export interface components {
         /**
          * @description **Page**
          *
-         *     0-indexed indicator of the page of results to receive. Virtually all postcode results are returned on page 0.
+         *     0-indexed indicator of the page of results to receive. Each page holds up to 100 addresses. Virtually all postcode results are returned on page 0.
          *
          *     A small number of Multiple Residence postcodes may need pagination (i.e. have more than 100 premises).
          * @example 1
@@ -10251,7 +10253,7 @@ export interface operations {
                 /**
                  * @description **Page**
                  *
-                 *     0-indexed indicator of the page of results to receive. Virtually all postcode results are returned on page 0.
+                 *     0-indexed indicator of the page of results to receive. Each page holds up to 100 addresses. Virtually all postcode results are returned on page 0.
                  *
                  *     A small number of Multiple Residence postcodes may need pagination (i.e. have more than 100 premises).
                  * @example 1
@@ -11311,7 +11313,7 @@ export interface operations {
                 /**
                  * @description **Page**
                  *
-                 *     0-indexed indicator of the page of results to receive. Virtually all postcode results are returned on page 0.
+                 *     0-indexed indicator of the page of results to receive. Each page holds up to 100 addresses. Virtually all postcode results are returned on page 0.
                  *
                  *     A small number of Multiple Residence postcodes may need pagination (i.e. have more than 100 premises).
                  * @example 1

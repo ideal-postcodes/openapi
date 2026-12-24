@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "version": "5.4.0",
+    "version": "5.5.0",
     "license": {
       "name": "Copyright (C) IDDQD Limited - All Rights Reserved",
       "url": "https://terms.ideal-postcodes.co.uk"
@@ -190,7 +190,7 @@
         ],
         "summary": "Lookup Postcode",
         "operationId": "Postcodes",
-        "description": "Returns the complete list of addresses for a postcode. Postcode searches are space and case insensitive.\n\nEach request looks up one postcode. To extract the addresses for several postcodes, send one request per postcode.\n\nUse it to power postcode-driven address searches, like [Postcode Lookup](https://docs.ideal-postcodes.co.uk/docs/postcode-lookup).\n\nPostcode lookup covers the United Kingdom, the Republic of Ireland, the Netherlands and Singapore. The API detects the format of the postcode you submit. UK and Irish postcodes are searched by default. For a Dutch or Singapore postcode, set `context` to `NLD` or `SGP`, or to `GLOBAL` to accept any supported format.\n\nUK postcodes need PAF, Multiple Residence, Not Yet Built, PAF Alias, PAF Welsh, AddressBase or AddressBase Premium on your key. Eircodes need ECAD or ECAF. Dutch postcodes need Kadaster. Singapore postcodes need HERE Asia Pacific. Without a matching licence the request is rejected.\n\nAn unfound postcode costs no lookup. A postcode that returns addresses costs one.\n\n## Postcode not found\n\nInvalid postcodes do not affect your lookup balance. The API returns a `404` response with this body:\n\n```json\n{\n  \"code\": 4040,\n  \"message\": \"Postcode not found\",\n  \"suggestions\": [\"SW1A 0AA\"]\n}\n```\n\n### Suggestions\n\nIf a postcode cannot be found, the API returns the closest matching postcodes. It corrects common errors first (e.g. mixing up `O` and `0` or `I` and `1`).\n\nIf the suggestion list is small (fewer than 3), the correct postcode is likely to be among them. Notify the user or trigger new searches immediately.\n\nThe suggestion list is empty if the postcode has deviated too far from a valid postcode format.\n\n## Paging\n\nA small number of postcodes return more than 100 premises. The API returns 100 addresses per page, so use `page` to paginate the result set.\n\n## Multiple Residence\n\nWith Multiple Residence on your key, each household in a shared building is its own row after the building's PAF row. The rows share the building's `udprn` and usually its `uprn`, and differ by `umprn`. Key each row on `umprn` where it is set, not `udprn`.\n\n## Welsh addresses\n\nWith PAF Welsh on your key, a premise in Wales that has a Welsh address appears twice: once in English and once in Welsh (e.g. post town `Newport` and `Casnewydd`). The two rows share `udprn` and `uprn`. `language` tells them apart (`en` or `cy`). Keep one row per `udprn` and `language` pair, or filter on the language you need.\n",
+        "description": "Returns the addresses at a postcode, 100 per page. Most postcodes fit on one page; see [Paging](#paging) for the few that do not. Postcode searches are space and case insensitive.\n\nEach request looks up one postcode. To extract the addresses for several postcodes, send one request per postcode.\n\nUse it to power postcode-driven address searches, like [Postcode Lookup](https://docs.ideal-postcodes.co.uk/docs/postcode-lookup).\n\nPostcode lookup covers the United Kingdom, the Republic of Ireland, the Netherlands and Singapore. The API detects the format of the postcode you submit. UK and Irish postcodes are searched by default. For a Dutch or Singapore postcode, set `context` to `NLD` or `SGP`, or to `GLOBAL` to accept any supported format.\n\nUK postcodes need PAF, Multiple Residence, Not Yet Built, PAF Alias, PAF Welsh, AddressBase or AddressBase Premium on your key. Eircodes need ECAD or ECAF. Dutch postcodes need Kadaster. Singapore postcodes need HERE Asia Pacific. Without a matching licence the request is rejected.\n\nAn unfound postcode costs no lookup. A postcode that returns addresses costs one.\n\n## Postcode not found\n\nInvalid postcodes do not affect your lookup balance. The API returns a `404` response with this body:\n\n```json\n{\n  \"code\": 4040,\n  \"message\": \"Postcode not found\",\n  \"suggestions\": [\"SW1A 0AA\"]\n}\n```\n\n### Suggestions\n\nIf a postcode cannot be found, the API returns the closest matching postcodes. It corrects common errors first (e.g. mixing up `O` and `0` or `I` and `1`).\n\nIf the suggestion list is small (fewer than 3), the correct postcode is likely to be among them. Notify the user or trigger new searches immediately.\n\nThe suggestion list is empty if the postcode has deviated too far from a valid postcode format.\n\n## Paging\n\nA small number of postcodes return more than 100 premises. The API returns 100 addresses per page, so use `page` to paginate the result set.\n\n## Multiple Residence\n\nWith Multiple Residence on your key, each household in a shared building is its own row after the building's PAF row. The rows share the building's `udprn` and usually its `uprn`, and differ by `umprn`. The PAF row has `umprn` `\"\"`. Key each row on `id`, which is unique on every row, or on `umprn` where it is not empty, never on `udprn`.\n\n## Welsh addresses\n\nWith PAF Welsh on your key, a premise in Wales that has a Welsh address appears twice: once in English and once in Welsh (e.g. post town `Newport` and `Casnewydd`). The two rows share `udprn` and `uprn`. `language` tells them apart (`en` or `cy`). Keep one row per `udprn` and `language` pair, or filter on the language you need.\n",
         "security": [
           {
             "ApiKey": []
@@ -1257,7 +1257,7 @@
           "UK"
         ],
         "summary": "Cleanse Address",
-        "description": "Returns the closest match for a freeform address, with match levels for each element. The more impaired the input, the harder it is to cleanse.\n\n## Match or no match\n\nCleanse returns the nearest address whenever its search finds any candidate at all. Weak or nonsense input therefore usually comes back as an address in `match` with a low `confidence` and `fit` and its match levels at `MISSING`, not as a no-match. Decide whether a result is usable from its scores, not from its shape.\n\nA no-match has `match` set to null, `count`, `fit` and `confidence` at 0 and every match level at `NO_MATCH`. It is returned only when the input is too short to search or the search finds no candidate.\n\n## Cost\n\nA response with an address in `match` costs a lookup, whatever its `confidence`. A no-match is free.\n\n## Countries\n\nCleanse defaults to the UK. Pass `context` with an ISO 3166-1 alpha-3 country code to cleanse an address elsewhere, e.g. `context=USA` or `context=FRA`. The address datasets your key is licensed for decide which countries it can cleanse.\n\nIn Canada (`context=CAN`), cleanse is SERP certified under Canada Post's Software Evaluation and Recognition Program: a key with `serp` enabled cleanses against Canada Post address data, and `match.native` carries the validation record. Without it, Canada cleanses against the National Address Register (NAR).\n\nThe response shape is the same for every country: a standardised address in `match`, the raw source record in `match.native` and the same confidence, fit and Match Level indicators. The Match Levels and confidence score are at their most discriminating for the UK, where cleanse runs against purpose-built indexes; elsewhere they are computed from the country's address dataset.\n\n## Confidence score\n\nTwo scores, each from 0 to 1, describe a match from opposite sides:\n\n- `confidence` is the share of the matched address that your input confirms. Each incorrect, missing or misspelt element lowers it, so an input without a postcode or post town scores lower even when the address is right. It is also lowered when another address matches the input nearly as well.\n- `fit` is the share of your input found in the matched address. Words the address does not explain lower it, so a wrong address scores a low fit.\n\n`count` is the number of candidate addresses the search considered, up to 10.\n\nEach element of the matched address also gets a Match Level:\n\n| Level | Meaning |\n| --- | --- |\n| `FULL` | The element appears in the input in full |\n| `PARTIAL` | The element appears in the input with small differences, such as an abbreviation or a typo |\n| `INCORRECT` | Only a trace of the element appears in the input. Words that happen to share a few letters with the element can produce this, even when the input has no such element |\n| `MISSING` | The element does not appear in the input |\n| `NA` | The matched address has no such element, such as an organisation on a residential address |\n| `NO_MATCH` | Returned only on a no-match |\n\nTypical UK results:\n\n| Input | `confidence` | `fit` |\n| --- | --- | --- |\n| Full address with postcode (`9 Malyons Road, Hextable, BR8 7RE`) | 0.82 | 1 |\n| Correct address without postcode or post town (`9 malyons rd hextable`) | 0.49 | 0.89 |\n| Address that does not exist (`Flat 2, 1 Nowhere Lane, Atlantis AT1 1AA`) | 0.24 | 0.47 |\n| Nonsense (`asdf qwerty`) | 0 | 0 |\n\n### Choosing a confidence score threshold\n\nConfidence alone does not separate a wrong address from a correct one given with little detail: both can score around 0.2 to 0.3. Read `fit` alongside it. A reasonable starting rule is to accept a match when `fit` is at least 0.8 and `confidence` is at least 0.2, then tune both against your own data.\n\nInputs differ widely between address cleanse projects. Within a project, though, they tend to repeat the same errors. Some datasets are keyed in by hand and prone to typos. Others have a persistently missing data point such as organisation name or postcode. There is no absolute threshold. Set it project by project, based on the systematic errors in the data and your business goals.\n\nTo set a threshold, load a subset of the dataset into a spreadsheet application like Excel and sort on the score. Scrolling from top to bottom shows matches from best to worst. As you reach the lower quality searches you can judge roughly:\n\n- Which confidence scores indicate ambiguous matches (i.e. up to building level only)\n- Which confidence scores indicate a poor or no match (i.e. the nearest matching address is too far from the input address)\n\nDepending on your business goals, you can also use the Match Levels to determine an acceptable match. You may need to match only up to the thoroughfare or building name, or accurate organisation names may matter.\n",
+        "description": "Returns the closest match for a freeform address, with match levels for each element. The more impaired the input, the harder it is to cleanse.\n\n## Match or no match\n\nCleanse returns the nearest address whenever its search finds any candidate at all. Weak or nonsense input therefore usually comes back as an address in `match` with a low `confidence` and `fit` and its match levels at `MISSING`, not as a no-match. Decide whether a result is usable from its scores, not from its shape.\n\nA no-match has `match` set to null, `count`, `fit` and `confidence` at 0 and every match level at `NO_MATCH`. It is returned only when the input is too short to search or the search finds no candidate.\n\n## Cost\n\nA response with an address in `match` costs a lookup, whatever its `confidence`. A no-match is free.\n\n## Countries\n\nCleanse defaults to the UK. Pass `context` with an ISO 3166-1 alpha-3 country code to cleanse an address elsewhere, e.g. `context=USA` or `context=FRA`. The address datasets your key is licensed for decide which countries it can cleanse.\n\nGuernsey (`GGY`), Jersey (`JEY`) and the Isle of Man (`IMN`) are cleansed against Royal Mail data and need the same access as `GBR`. Each returns only addresses in that territory, so an address from elsewhere comes back as a weak match. `GBR` covers all three, unless your key has AddressBase enabled: AddressBase holds Great Britain only.\n\nIn Canada (`context=CAN`), cleanse is SERP certified under Canada Post's Software Evaluation and Recognition Program: a key with `serp` enabled cleanses against Canada Post address data, and `match.native` carries the validation record. Without it, Canada cleanses against the National Address Register (NAR).\n\nThe response shape is the same for every country: a standardised address in `match`, the raw source record in `match.native` and the same confidence, fit and Match Level indicators. The Match Levels and confidence score are at their most discriminating for the UK, where cleanse runs against purpose-built indexes; elsewhere they are computed from the country's address dataset.\n\n## Confidence score\n\nTwo scores, each from 0 to 1, describe a match from opposite sides:\n\n- `confidence` is the share of the matched address that your input confirms. Each incorrect, missing or misspelt element lowers it, so an input without a postcode or post town scores lower even when the address is right. It is also lowered when another address matches the input nearly as well.\n- `fit` is the share of your input found in the matched address. Words the address does not explain lower it, so a wrong address scores a low fit.\n\n`count` is the number of candidate addresses the search considered, up to 10.\n\nEach element of the matched address also gets a Match Level:\n\n| Level | Meaning |\n| --- | --- |\n| `FULL` | The element appears in the input in full |\n| `PARTIAL` | The element appears in the input with small differences, such as an abbreviation or a typo |\n| `INCORRECT` | Only a trace of the element appears in the input. Words that happen to share a few letters with the element can produce this, even when the input has no such element |\n| `MISSING` | The element does not appear in the input |\n| `NA` | The matched address has no such element, such as an organisation on a residential address |\n| `NO_MATCH` | Returned only on a no-match |\n\nTypical UK results:\n\n| Input | `confidence` | `fit` |\n| --- | --- | --- |\n| Full address with postcode (`9 Malyons Road, Hextable, BR8 7RE`) | 0.82 | 1 |\n| Correct address without postcode or post town (`9 malyons rd hextable`) | 0.49 | 0.89 |\n| Address that does not exist (`Flat 2, 1 Nowhere Lane, Atlantis AT1 1AA`) | 0.24 | 0.47 |\n| Nonsense (`asdf qwerty`) | 0 | 0 |\n\n### Choosing a confidence score threshold\n\nConfidence alone does not separate a wrong address from a correct one given with little detail: both can score around 0.2 to 0.3. Read `fit` alongside it. A reasonable starting rule is to accept a match when `fit` is at least 0.8 and `confidence` is at least 0.2, then tune both against your own data.\n\nInputs differ widely between address cleanse projects. Within a project, though, they tend to repeat the same errors. Some datasets are keyed in by hand and prone to typos. Others have a persistently missing data point such as organisation name or postcode. There is no absolute threshold. Set it project by project, based on the systematic errors in the data and your business goals.\n\nTo set a threshold, load a subset of the dataset into a spreadsheet application like Excel and sort on the score. Scrolling from top to bottom shows matches from best to worst. As you reach the lower quality searches you can judge roughly:\n\n- Which confidence scores indicate ambiguous matches (i.e. up to building level only)\n- Which confidence scores indicate a poor or no match (i.e. the nearest matching address is too far from the input address)\n\nDepending on your business goals, you can also use the Match Levels to determine an acceptable match. You may need to match only up to the thoroughfare or building name, or accurate organisation names may matter.\n",
         "operationId": "AddressCleanse",
         "security": [
           {
@@ -3355,12 +3355,12 @@
           {
             "lang": "http",
             "label": "URL",
-            "source": "https://api.ideal-postcodes.co.uk/v1/keys/ak_test/configs/woocommerce?user_token=uk_secret\n"
+            "source": "https://api.ideal-postcodes.co.uk/v1/keys/ak_test/configs/woocommerce\n"
           },
           {
             "lang": "cURL",
             "label": "curl",
-            "source": "curl -G 'https://api.ideal-postcodes.co.uk/v1/keys/ak_test/configs/woocommerce' \\\n  -d 'user_token=uk_secret'\n"
+            "source": "curl -G 'https://api.ideal-postcodes.co.uk/v1/keys/ak_test/configs/woocommerce'\n"
           },
           {
             "lang": "JavaScript",
@@ -4316,7 +4316,7 @@
           "default": 0,
           "format": "int32"
         },
-        "description": "**Page**\n\n0-indexed indicator of the page of results to receive. Virtually all postcode results are returned on page 0. \n\nA small number of Multiple Residence postcodes may need pagination (i.e. have more than 100 premises).\n",
+        "description": "**Page**\n\n0-indexed indicator of the page of results to receive. Each page holds up to 100 addresses. Virtually all postcode results are returned on page 0.\n\nA small number of Multiple Residence postcodes may need pagination (i.e. have more than 100 premises).\n",
         "example": 1
       },
       "TagsParam": {
@@ -13883,17 +13883,21 @@
           },
           "umprn": {
             "title": "UMPRN",
-            "description": "A small minority of individual premises (as identified by a UDPRN) may have multiple occupants behind the same letterbox. These are known as Multiple Residence occupants and can be queried via the Multiple Residence dataset. Simple, unique reference number for each Multiple Residence occupant.\n\nNote: this will be an empty string `\"\"` when not used.",
+            "description": "A small minority of individual premises (as identified by a UDPRN) may have multiple occupants behind the same letterbox. These are known as Multiple Residence occupants and can be queried via the Multiple Residence dataset. Simple, unique reference number for each Multiple Residence occupant.\n\nAn integer on a Multiple Residence household row. An empty string `\"\"` on every other row, including the building's PAF row. Use `id` for an identifier present on every address.",
             "oneOf": [
               {
-                "type": "string",
-                "description": "If premise is not multiple occupancy, this will be an empty string"
-              },
-              {
-                "type": "number",
-                "description": "If premise is multiple occupancy, this will be an integer",
+                "type": "integer",
+                "format": "int32",
+                "description": "UMPRN of the Multiple Residence household",
                 "minimum": 0,
                 "maximum": 99999999
+              },
+              {
+                "type": "string",
+                "description": "Empty string `\"\"` when the row is not a Multiple Residence household",
+                "enum": [
+                  ""
+                ]
               }
             ]
           },
@@ -14910,17 +14914,21 @@
           },
           "umprn": {
             "title": "UMPRN",
-            "description": "A small minority of individual premises (as identified by a UDPRN) may have multiple occupants behind the same letterbox. These are known as Multiple Residence occupants and can be queried via the Multiple Residence dataset. Simple, unique reference number for each Multiple Residence occupant.\n\nNote: this will be an empty string `\"\"` when not used.",
+            "description": "A small minority of individual premises (as identified by a UDPRN) may have multiple occupants behind the same letterbox. These are known as Multiple Residence occupants and can be queried via the Multiple Residence dataset. Simple, unique reference number for each Multiple Residence occupant.\n\nAn integer on a Multiple Residence household row. An empty string `\"\"` on every other row, including the building's PAF row. Use `id` for an identifier present on every address.",
             "oneOf": [
               {
-                "type": "string",
-                "description": "If premise is not multiple occupancy, this will be an empty string"
-              },
-              {
-                "type": "number",
-                "description": "If premise is multiple occupancy, this will be an integer",
+                "type": "integer",
+                "format": "int32",
+                "description": "UMPRN of the Multiple Residence household",
                 "minimum": 0,
                 "maximum": 99999999
+              },
+              {
+                "type": "string",
+                "description": "Empty string `\"\"` when the row is not a Multiple Residence household",
+                "enum": [
+                  ""
+                ]
               }
             ]
           },
