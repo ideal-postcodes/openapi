@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  version: 5.5.0
+  version: 5.5.1
   license:
     name: Copyright (C) IDDQD Limited - All Rights Reserved
     url: https://terms.ideal-postcodes.co.uk
@@ -5452,7 +5452,7 @@ components:
 
         Filters by country name.
 
-        In the GBR context, the country is never United Kingdom. It is England, Scotland, Wales, Northern Ireland, Jersey, Guernsey or Isle of Man.
+        In the GBR context, the country is never United Kingdom. It is England, Scotland, Wales, Northern Ireland, Channel Islands or Isle of Man. Jersey and Guernsey addresses are both under Channel Islands.
       example: England
     PostcodeTypeParam:
       name: postcode_type
@@ -5559,7 +5559,7 @@ components:
       description: |
         **Bias by Country**
 
-        Possible values are England, Scotland, Wales, Northern Ireland, Jersey, Guernsey and Isle of Man.
+        Possible values are England, Scotland, Wales, Northern Ireland, Channel Islands and Isle of Man. Jersey and Guernsey addresses are both under Channel Islands.
     PostalCodeParam:
       name: postal_code
       in: query
@@ -14853,7 +14853,7 @@ components:
           type: string
           nullable: true
           description: |
-            Postal routing label
+            Delivery town as La Poste prints it on the last line of an address, in capitals. It can differ from `nom_commune`: for 35 rue de Rivoli, 75004 Paris it is `PARIS` while `nom_commune` is `Paris 4e Arrondissement`. Use this field, not the commune or locality name, for the town on a postal label.
         nom_afnor:
           type: string
           nullable: true

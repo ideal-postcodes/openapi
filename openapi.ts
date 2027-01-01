@@ -6988,7 +6988,7 @@ export interface components {
             alias: string | null;
             /** @description Lieu-dit (named place) label */
             nom_ld: string | null;
-            /** @description Postal routing label */
+            /** @description Delivery town as La Poste prints it on the last line of an address, in capitals. It can differ from `nom_commune`: for 35 rue de Rivoli, 75004 Paris it is `PARIS` while `nom_commune` is `Paris 4e Arrondissement`. Use this field, not the commune or locality name, for the town on a postal label. */
             libelle_acheminement: string | null;
             /** @description AFNOR-normalised street name */
             nom_afnor: string | null;
@@ -10011,7 +10011,7 @@ export interface components {
          *
          *     Filters by country name.
          *
-         *     In the GBR context, the country is never United Kingdom. It is England, Scotland, Wales, Northern Ireland, Jersey, Guernsey or Isle of Man.
+         *     In the GBR context, the country is never United Kingdom. It is England, Scotland, Wales, Northern Ireland, Channel Islands or Isle of Man. Jersey and Guernsey addresses are both under Channel Islands.
          * @example England
          */
         CountryParam: string;
@@ -10073,7 +10073,7 @@ export interface components {
         /**
          * @description **Bias by Country**
          *
-         *     Possible values are England, Scotland, Wales, Northern Ireland, Jersey, Guernsey and Isle of Man.
+         *     Possible values are England, Scotland, Wales, Northern Ireland, Channel Islands and Isle of Man. Jersey and Guernsey addresses are both under Channel Islands.
          */
         BiasCountryParam: string;
         /**
@@ -11016,7 +11016,7 @@ export interface operations {
                  *
                  *     Filters by country name.
                  *
-                 *     In the GBR context, the country is never United Kingdom. It is England, Scotland, Wales, Northern Ireland, Jersey, Guernsey or Isle of Man.
+                 *     In the GBR context, the country is never United Kingdom. It is England, Scotland, Wales, Northern Ireland, Channel Islands or Isle of Man. Jersey and Guernsey addresses are both under Channel Islands.
                  * @example England
                  */
                 country?: components["parameters"]["CountryParam"];
@@ -11078,7 +11078,7 @@ export interface operations {
                 /**
                  * @description **Bias by Country**
                  *
-                 *     Possible values are England, Scotland, Wales, Northern Ireland, Jersey, Guernsey and Isle of Man.
+                 *     Possible values are England, Scotland, Wales, Northern Ireland, Channel Islands and Isle of Man. Jersey and Guernsey addresses are both under Channel Islands.
                  */
                 bias_country?: components["parameters"]["BiasCountryParam"];
                 /**
@@ -11397,7 +11397,7 @@ export interface operations {
                  *
                  *     Filters by country name.
                  *
-                 *     In the GBR context, the country is never United Kingdom. It is England, Scotland, Wales, Northern Ireland, Jersey, Guernsey or Isle of Man.
+                 *     In the GBR context, the country is never United Kingdom. It is England, Scotland, Wales, Northern Ireland, Channel Islands or Isle of Man. Jersey and Guernsey addresses are both under Channel Islands.
                  * @example England
                  */
                 country?: components["parameters"]["CountryParam"];
@@ -11470,7 +11470,7 @@ export interface operations {
                 /**
                  * @description **Bias by Country**
                  *
-                 *     Possible values are England, Scotland, Wales, Northern Ireland, Jersey, Guernsey and Isle of Man.
+                 *     Possible values are England, Scotland, Wales, Northern Ireland, Channel Islands and Isle of Man. Jersey and Guernsey addresses are both under Channel Islands.
                  */
                 bias_country?: components["parameters"]["BiasCountryParam"];
                 /**

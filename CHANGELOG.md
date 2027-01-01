@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.5.1 (2026-12-31)
+
+### Patch Changes
+
+- `country` and `bias_country` take `Channel Islands`, not `Jersey` or `Guernsey`, which match no address
+
 ## 5.5.0 (2026-12-24)
 
 ### Minor Changes

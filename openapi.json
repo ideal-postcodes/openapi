@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "version": "5.5.0",
+    "version": "5.5.1",
     "license": {
       "name": "Copyright (C) IDDQD Limited - All Rights Reserved",
       "url": "https://terms.ideal-postcodes.co.uk"
@@ -4568,7 +4568,7 @@
         "schema": {
           "type": "string"
         },
-        "description": "**Filter by country**\n\nFilters by country name.\n\nIn the GBR context, the country is never United Kingdom. It is England, Scotland, Wales, Northern Ireland, Jersey, Guernsey or Isle of Man.\n",
+        "description": "**Filter by country**\n\nFilters by country name.\n\nIn the GBR context, the country is never United Kingdom. It is England, Scotland, Wales, Northern Ireland, Channel Islands or Isle of Man. Jersey and Guernsey addresses are both under Channel Islands.\n",
         "example": "England"
       },
       "PostcodeTypeParam": {
@@ -4664,7 +4664,7 @@
         "schema": {
           "type": "string"
         },
-        "description": "**Bias by Country**\n\nPossible values are England, Scotland, Wales, Northern Ireland, Jersey, Guernsey and Isle of Man.\n"
+        "description": "**Bias by Country**\n\nPossible values are England, Scotland, Wales, Northern Ireland, Channel Islands and Isle of Man. Jersey and Guernsey addresses are both under Channel Islands.\n"
       },
       "PostalCodeParam": {
         "name": "postal_code",
@@ -13352,7 +13352,7 @@
           "libelle_acheminement": {
             "type": "string",
             "nullable": true,
-            "description": "Postal routing label\n"
+            "description": "Delivery town as La Poste prints it on the last line of an address, in capitals. It can differ from `nom_commune`: for 35 rue de Rivoli, 75004 Paris it is `PARIS` while `nom_commune` is `Paris 4e Arrondissement`. Use this field, not the commune or locality name, for the town on a postal label.\n"
           },
           "nom_afnor": {
             "type": "string",
